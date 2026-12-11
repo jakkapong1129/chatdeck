@@ -21,7 +21,7 @@ function imageSource(profile: EditableLineProfile | null): string | undefined {
     .find((raw) => typeof raw === "string" && /^https:\/\//i.test(raw));
   if (direct) return direct;
   const path = profile.picturePath?.trim();
-  if (path && !/^https?:\/\//i.test(path)) return `https://profile.line-scdn.net/home/namkrub/Projects/Apps/Liney/src/components/LineProfileSettings.tsx`;
+  if (path && !/^https?:\/\//i.test(path)) return `https://profile.line-scdn.net/${path.replace(/^\/+/, "")}`;
   // Backward compatibility for older LINEJS responses without pictureUrl.
   const mid = String(profile.mid ?? "").trim();
   if (/^u[0-9a-f]{32}$/i.test(mid)) {

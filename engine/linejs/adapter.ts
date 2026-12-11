@@ -244,8 +244,8 @@ export async function loginWithBrandedQR(
 ): Promise<Client> {
   const base = new BaseClient(init as any);
   const loginProcess = (base as any).loginProcess;
-  const modelName = String(brand.modelName || "Liney-Linux").slice(0, 48);
-  const systemName = String(brand.systemName || "Liney-Linux").slice(0, 48);
+  const modelName = String(brand.modelName || "ChatDeck-Desktop").slice(0, 48);
+  const systemName = String(brand.systemName || "ChatDeck-Desktop").slice(0, 48);
 
   if (typeof loginProcess?.qrCodeLoginV2 === "function") {
     const original = loginProcess.qrCodeLoginV2.bind(loginProcess);

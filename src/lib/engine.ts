@@ -30,7 +30,7 @@ class LineyEngine {
   }
 
   async start() {
-    if (!this.isNative) throw new EngineRequestError("Liney is available as a Desktop app only", "DESKTOP_ONLY");
+    if (!this.isNative) throw new EngineRequestError("ChatDeck is available as a Desktop app only", "DESKTOP_ONLY");
     if (this.started) return this.started;
     if (this.startPromise) return this.startPromise;
     const promise = this.startInternal();

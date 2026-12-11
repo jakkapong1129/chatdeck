@@ -202,7 +202,7 @@ export function ImageViewerOverlay({ src, onClose }: { src: string; onClose: () 
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `liney-edited-${Date.now()}.png`;
+      anchor.download = `chatdeck-edited-${Date.now()}.png`;
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
       setSaveNotice(true);

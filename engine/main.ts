@@ -204,7 +204,13 @@ function clientOsLabel(): string {
   } catch {
     // Best effort only; fall through to generic Linux.
   }
-  return process.platform === "linux" ? "Linux" : process.platform;
+  return process.platform === "linux"
+    ? "Linux"
+    : process.platform === "darwin"
+      ? "macOS"
+      : process.platform === "win32"
+        ? "Windows"
+        : process.platform;
 }
 
 function safeClientLabel(value: string): string {
@@ -220,13 +226,13 @@ function safeClientLabel(value: string): string {
 
 function clientIdentity() {
   const platform = safeClientLabel(clientOsLabel());
-  const channel = safeClientLabel(String(process.env.LINEY_CLIENT_CHANNEL ?? "Linux"));
+  const channel = safeClientLabel(String(process.env.LINEY_CLIENT_CHANNEL ?? platform));
   const suffix = safeClientLabel(String(process.env.LINEY_CLIENT_SUFFIX ?? platform));
-  const displayName = `Liney-${suffix}`;
+  const displayName = `ChatDeck-${suffix}`;
   return {
     displayName,
     modelName: displayName,
-    systemName: `Liney-${channel}`,
+    systemName: `ChatDeck-${channel}`,
     platform,
     channel,
     device: "DESKTOPWIN" as const,
@@ -1356,7 +1362,7 @@ async function fetchMessageVideoBlob(messageId: string, isSquare: boolean, chatI
   }
 
   if (!blob?.size) throw new Error("LINE ไม่ส่งไฟล์วิดีโอกลับมา (อาจหมดอายุแล้ว)");
-  if (blob.size > MAX_VIDEO_ENTRY_BYTES) throw new Error("วิดีโอใหญ่เกิน 250 MB จึงเล่นใน Liney ไม่ได้");
+  if (blob.size > MAX_VIDEO_ENTRY_BYTES) throw new Error("วิดีโอใหญ่เกิน 250 MB จึงเล่นใน ChatDeck ไม่ได้");
   return { blob, durationMs };
 }
 
@@ -6424,7 +6430,7 @@ async function fetchLinkPreview(rawUrl: string): Promise<Record<string, unknown>
       response = await fetch(url, {
         redirect: "manual",
         signal: AbortSignal.timeout(12_000),
-        headers: { accept: "text/html,application/xhtml+xml,*/*;q=0.8", "user-agent": "Liney/0.1 (+link preview)" },
+        headers: { accept: "text/html,application/xhtml+xml,*/*;q=0.8", "user-agent": "ChatDeck/0.1 (+link preview)" },
       });
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
@@ -7283,7 +7289,7 @@ async function handle(request: any) {
       if (name.length > 50) throw new Error("OpenChat name must be 50 characters or fewer");
       if (description.length > 500) throw new Error("OpenChat description is too long");
 
-      const displayName = String(currentProfile?.displayName ?? "Liney").trim() || "Liney";
+      const displayName = String(currentProfile?.displayName ?? "ChatDeck").trim() || "ChatDeck";
       const created: any = await LineJsAdapter.createSquare(client, {
         squareName: name,
         displayName,
@@ -7977,7 +7983,7 @@ async function handle(request: any) {
         throw new Error("chatId, productId and sticonId are required");
       }
       if (database.getOutbox(ACCOUNT_ID, localId)) throw new Error("a message with this localId already exists");
-      const text = "(liney)";
+      const text = "(emoji)";
       const contentMetadata = {
         REPLACE: JSON.stringify({ sticon: { resources: [{ S: 0, E: text.length, productId, sticonId, version: Number.isFinite(version) ? version : 1, resourceType }] } }),
         STICON_OWNERSHIP: JSON.stringify([productId]),

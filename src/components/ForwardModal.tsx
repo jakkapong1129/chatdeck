@@ -92,7 +92,7 @@ export function ForwardModal({
         aria-label={t("ส่งต่อข้อความ")}
       >
         <header className="forward-header">
-          <div><p className="eyebrow">LINEY SHARE</p><h2>{t("ส่งต่อข้อความ")}</h2></div>
+          <div><p className="eyebrow">CHATDECK SHARE</p><h2>{t("ส่งต่อข้อความ")}</h2></div>
           <button className="icon-button" type="button" onClick={onClose} disabled={busy} title={t("ปิด")}><X size={19} /></button>
         </header>
 

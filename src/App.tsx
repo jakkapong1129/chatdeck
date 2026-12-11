@@ -813,7 +813,7 @@ function BrowserSite() {
   }, []);
 
   useEffect(() => {
-    document.title = path === "/login" ? "Liney — Login preview" : path === "/chat" ? "Liney — Chat preview" : "Liney — LINE, made for Linux.";
+    document.title = path === "/login" ? "ChatDeck — Login preview" : path === "/chat" ? "ChatDeck — Chat preview" : "ChatDeck — Unified LINE & Messenger Workspace";
   }, [path]);
 
   const navigate = (nextPath: string) => {
@@ -1931,7 +1931,7 @@ function MainApp() {
           if (settingsRef.current.callNotifications && lineyEngine.isNative) {
             void invoke("notify_call", {
               title: translateText(settingsRef.current.language, "สายเรียกเข้าจาก {{name}}", { name: callerName }),
-              body: translateText(settingsRef.current.language, "แตะเพื่อเปิด Liney และรับสาย"),
+              body: translateText(settingsRef.current.language, "แตะเพื่อเปิด ChatDeck และรับสาย"),
               peer,
               callId: incomingId,
             }).catch(() => undefined);
@@ -4199,7 +4199,7 @@ function MainApp() {
         } else {
           const viewer = new WebviewWindow("image-viewer", {
             url: "/?liney-view=image-viewer",
-            title: `Liney · ${payload.title}`,
+            title: `ChatDeck · ${payload.title}`,
             width: 1120,
             height: 780,
             minWidth: 680,
@@ -4502,7 +4502,7 @@ function DetachedImageViewer() {
         galleryTokenRef.current = token;
         fullRequestsRef.current.clear();
         setIndex(Math.min(Math.max(0, payload.index ?? 0), payload.items.length - 1));
-        document.title = `Liney · ${payload.title || t("รูปภาพ")}`;
+        document.title = `ChatDeck · ${payload.title || t("รูปภาพ")}`;
       }
       setGallery(payload);
     }).then((fn) => {
@@ -4677,7 +4677,7 @@ function DetachedImageViewer() {
           : (blob?.type || current.src).includes("gif") ? "gif" : "jpg";
       const anchor = document.createElement("a");
       anchor.href = href;
-      anchor.download = `liney-${Date.now()}.${extension}`;
+      anchor.download = `chatdeck-${Date.now()}.${extension}`;
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
@@ -4934,7 +4934,7 @@ function ChatList({
     <section className="chat-list-panel">
       <header className="list-header">
         <div className="list-heading">
-          <p className="eyebrow">LINEY</p>
+          <p className="eyebrow">CHATDECK</p>
           <div className="list-heading-title">
             <h1>{title}</h1>
             {unreadChatCount > 0 && section === "messages" ? <span className="list-unread-count" title={t("{{count}} ห้องยังไม่อ่าน", { count: unreadChatCount })}>{unreadChatCount > 99 ? "99+" : unreadChatCount}</span> : null}
@@ -5143,7 +5143,7 @@ function ChatList({
               ))}
             </select>
             <p className="identity-merge-note">
-              {t("Liney จะจำการเชื่อมนี้ในเครื่องนี้ เก็บชื่อและรูปของแชตปลายทาง รวมประวัติที่มีในเครื่อง และส่งข้อความครั้งต่อไปไปยังแชตปลายทางที่คุณเลือก")}
+              {t("ChatDeck จะจำการเชื่อมนี้ในเครื่องนี้ เก็บชื่อและรูปของแชตปลายทาง รวมประวัติที่มีในเครื่อง และส่งข้อความครั้งต่อไปไปยังแชตปลายทางที่คุณเลือก")}
             </p>
             {mergeError ? <p className="identity-merge-error" role="alert">{td(mergeError)}</p> : null}
             <div className="identity-merge-actions">
@@ -6437,7 +6437,7 @@ function Conversation({
         ) : null}
         {empty ? (
           <div className="conversation-empty-state">
-            <div className="empty-logo"><img src="/liney-logo.png" alt="" /></div>
+            <div className="empty-logo"><img src="/chatdeck-logo.png" alt="" /></div>
             <h3>{chat.name}</h3>
             <p>{td(chat.subtitle)}</p>
           </div>
@@ -6449,8 +6449,8 @@ function Conversation({
             <section className="official-client-only-state" role="status">
               <div className="official-client-icon"><ShieldCheck size={25} /></div>
               <h3>{t("ยังโหลดประวัติจาก LINE ไม่ได้")}</h3>
-              <p>{t("LINE ส่งข้อมูลห้องและเวลาให้ แต่รอบนี้ไม่ส่งข้อความเก่าผ่าน history API ที่ Liney ใช้อยู่")}</p>
-              <span>{t("ข้อความใหม่ที่ LINE ส่งให้ Liney ขณะออนไลน์จะแสดงและบันทึกได้")}</span>
+              <p>{t("LINE ส่งข้อมูลห้องและเวลาให้ แต่รอบนี้ไม่ส่งข้อความเก่าผ่าน history API ที่ ChatDeck ใช้อยู่")}</p>
+              <span>{t("ข้อความใหม่ที่ LINE ส่งให้ ChatDeck ขณะออนไลน์จะแสดงและบันทึกได้")}</span>
             </section>
             </div>
           ) : historyUnavailable ? (
@@ -6459,13 +6459,13 @@ function Conversation({
               <div className="official-client-icon"><Archive size={25} /></div>
               <h3>{unresolvedGroupArchive ? t("ข้อมูลกลุ่มเก่ายังไม่พร้อม") : missingRecentHistory ? t("ยังโหลดข้อความล่าสุดไม่ได้") : t("ไม่พบประวัติที่เปิดอ่านได้")}</h3>
               <p>{unresolvedGroupArchive
-                ? t("Liney พบเพียงรหัสกลุ่มเก่าในแคช แต่ LINE ไม่ส่งชื่อ รูป หรือประวัติกลุ่มกลับมา ห้องนี้ยังถูกเก็บไว้ในเครื่องและแสดงในหมวดกลุ่มเก่าที่ข้อมูลไม่ครบ")
+                ? t("ChatDeck พบเพียงรหัสกลุ่มเก่าในแคช แต่ LINE ไม่ส่งชื่อ รูป หรือประวัติกลุ่มกลับมา ห้องนี้ยังถูกเก็บไว้ในเครื่องและแสดงในหมวดกลุ่มเก่าที่ข้อมูลไม่ครบ")
                 : missingRecentHistory
-                ? t("Liney ลองอ่านจาก cursor, recent window และ MessageBox แล้ว แต่ LINE ไม่ส่งข้อความกลับมา ถ้าเคยคุยผ่าน MID เก่า ให้ค้นหาประวัติในเครื่องด้านล่าง")
+                ? t("ChatDeck ลองอ่านจาก cursor, recent window และ MessageBox แล้ว แต่ LINE ไม่ส่งข้อความกลับมา ถ้าเคยคุยผ่าน MID เก่า ให้ค้นหาประวัติในเครื่องด้านล่าง")
                 : t("LINEJS ยังไม่ส่งข้อความเก่าของห้องนี้กลับมา และไม่มีข้อความที่กู้ได้จากแคชในเครื่อง")}</p>
               <span>{unresolvedGroupArchive
-                ? t("Liney เก็บข้อมูลห้องนี้ไว้ แต่ยังไม่ยืนยันว่ากลุ่มยังเข้าถึงได้")
-                : t("หาก LINE ส่งข้อความใหม่เข้ามาขณะ Liney ออนไลน์ ข้อความนั้นจะปรากฏและถูกบันทึกในเครื่อง")}</span>
+                ? t("ChatDeck เก็บข้อมูลห้องนี้ไว้ แต่ยังไม่ยืนยันว่ากลุ่มยังเข้าถึงได้")
+                : t("หาก LINE ส่งข้อความใหม่เข้ามาขณะ ChatDeck ออนไลน์ ข้อความนั้นจะปรากฏและถูกบันทึกในเครื่อง")}</span>
               <button className="history-retry-button" type="button" onClick={onRetryHistory}><RefreshCw size={15} /> {t("ตรวจสอบประวัติอีกครั้ง")}</button>
               {missingRecentHistory ? (
                 <>
@@ -6549,7 +6549,7 @@ function Conversation({
             {historyUnavailable && !lineSystemAccount ? (
               <div className="official-history-banner" role="status">
                 <ShieldCheck size={15} />
-                <span><strong>Live mode</strong> · {t("อ่านประวัติเก่าบางส่วนไม่ได้ แต่ข้อความใหม่ใน Liney ใช้งานได้ตามปกติ")}</span>
+                <span><strong>Live mode</strong> · {t("อ่านประวัติเก่าบางส่วนไม่ได้ แต่ข้อความใหม่ใน ChatDeck ใช้งานได้ตามปกติ")}</span>
               </div>
             ) : null}
             <div className="date-divider"><span>{t("ล่าสุด")}</span></div>
@@ -7600,7 +7600,7 @@ function FullSyncPopup({
         aria-describedby="full-sync-detail"
         aria-live="polite"
       >
-        <img src="/liney-logo.png" alt="Liney" className="full-sync-logo" />
+        <img src="/chatdeck-logo.png" alt="ChatDeck" className="full-sync-logo" />
         <div className="full-sync-icon">
           {progress.phase === "complete"
             ? <ShieldCheck size={25} />
@@ -7608,7 +7608,7 @@ function FullSyncPopup({
               ? <TriangleAlert size={25} />
               : <LoaderCircle size={25} className="spin" />}
         </div>
-        <span className="full-sync-eyebrow">LINEY · FULL SYNC</span>
+        <span className="full-sync-eyebrow">CHATDECK · FULL SYNC</span>
         <h1 id="full-sync-title">{copy.title}</h1>
         <p id="full-sync-detail">{copy.detail}</p>
         {progress.phase === "error" && progress.error
@@ -7657,7 +7657,7 @@ function describeAuthError(raw: string, language: AppLanguage = "th"): { title: 
   if (/ECONN|NETWORK|FETCH FAILED|ENOTFOUND|OFFLINE/.test(value)) return { title: tr("เชื่อมต่อ LINE ไม่ได้"), message: tr("ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง") };
   if (/VERIF|PIN_REQUIRED|TWO_FACTOR|CHALLENGE/.test(value)) return { title: tr("ต้องยืนยันตัวตนเพิ่มเติม"), message: tr("ตรวจสอบคำขอยืนยันการเข้าสู่ระบบบนมือถือ") };
   if (/SESSION|TOKEN_EXPIRED|UNAUTHORIZED/.test(value)) return { title: tr("เซสชันหมดอายุ"), message: tr("กรุณาเข้าสู่ระบบใหม่อีกครั้ง") };
-  if (/REQUEST INTERNAL FAILED|\{.*\}|STACK|AT .*\(/i.test(raw)) return { title: tr("ดำเนินการไม่สำเร็จ"), message: tr("Liney พบข้อผิดพลาดระหว่างเชื่อมต่อ กรุณาลองใหม่อีกครั้ง") };
+  if (/REQUEST INTERNAL FAILED|\{.*\}|STACK|AT .*\(/i.test(raw)) return { title: tr("ดำเนินการไม่สำเร็จ"), message: tr("ChatDeck พบข้อผิดพลาดระหว่างเชื่อมต่อ กรุณาลองใหม่อีกครั้ง") };
   return { title: tr("เกิดข้อผิดพลาด"), message: translateDisplayText(language, raw) };
 }
 
@@ -7738,13 +7738,13 @@ function AuthModal({
             <WifiOff size={18} />
             <div>
               <strong>{t("เชื่อมต่อ LINE ไม่ได้")}</strong>
-              <span>{t("Liney ไม่ได้ใช้เซิร์ฟเวอร์กลาง ข้อมูลที่เก็บในเครื่องไม่ต้องใช้เน็ต แต่การเชื่อมต่อกับ LINE ต้องใช้อินเทอร์เน็ตเพื่อเข้าถึง LINE protocol ตอนนี้ระบบติดต่อ LINE ไม่ได้ — Liney กำลังพยายามกู้คืนให้อัตโนมัติ หากยังไม่สำเร็จ กรุณาเข้าสู่ระบบอีกครั้ง")}</span>
+              <span>{t("ChatDeck ไม่ได้ใช้เซิร์ฟเวอร์กลาง ข้อมูลที่เก็บในเครื่องไม่ต้องใช้เน็ต แต่การเชื่อมต่อกับ LINE ต้องใช้อินเทอร์เน็ตเพื่อเข้าถึง LINE protocol ตอนนี้ระบบติดต่อ LINE ไม่ได้ — ChatDeck กำลังพยายามกู้คืนให้อัตโนมัติ หากยังไม่สำเร็จ กรุณาเข้าสู่ระบบอีกครั้ง")}</span>
               <small>{recovery.attempt > 0
-                ? t("Liney กำลังลองเชื่อมต่อใหม่ให้อัตโนมัติ ครั้งที่ {{attempt}} · ประมาณ {{seconds}} วินาที", {
+                ? t("ChatDeck กำลังลองเชื่อมต่อใหม่ให้อัตโนมัติ ครั้งที่ {{attempt}} · ประมาณ {{seconds}} วินาที", {
                   attempt: recovery.attempt,
                   seconds: Math.max(1, Math.round(recovery.nextRetryMs / 1000)),
                 })
-                : t("Liney จะลองเชื่อมต่อใหม่ให้อัตโนมัติเมื่ออินเทอร์เน็ตกลับมา")}</small>
+                : t("ChatDeck จะลองเชื่อมต่อใหม่ให้อัตโนมัติเมื่ออินเทอร์เน็ตกลับมา")}</small>
               <button type="button" disabled={engineState !== "ready" || authBusy} onClick={onRetryRestore}>
                 {authBusy ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />} {t("ลองเชื่อมต่อใหม่ตอนนี้")}
               </button>
@@ -7786,7 +7786,7 @@ function AuthModal({
               <div className="auth-success">
                 <ShieldCheck size={34}/>
                 <strong>{t("พร้อมใช้งานจริง")}</strong>
-                <span>{t("แชตปกติ, OpenChat และการส่งข้อความเชื่อมผ่าน {{name}}", { name: clientIdentity?.displayName || "Liney" })}</span>
+                <span>{t("แชตปกติ, OpenChat และการส่งข้อความเชื่อมผ่าน {{name}}", { name: clientIdentity?.displayName || "ChatDeck" })}</span>
               </div>
               <button className="auth-primary" disabled={engineState !== "ready" || authBusy} onClick={onBeginKeyImport}>
                 <QrCode size={17}/> {t("รับคีย์เข้ารหัสจาก LINE มือถือ")}
@@ -7839,10 +7839,10 @@ function AuthModal({
             <details className="auth-disclaimer" role="note"><summary><TriangleAlert size={18}/> {t("ข้อควรระวังการใช้งาน")} <span>{t("อ่านรายละเอียด")}</span></summary><div className="auth-disclaimer-body">
               <div>
                 <strong>{t("การใช้งานแอปที่ไม่เป็นทางการ")}</strong>
-                <p>{t("Liney ไม่ใช่แอป Official ของ LINE และไม่ได้รับการรับรองจาก LY Corporation การใช้ LINEJS อาจไม่สอดคล้องหรืออาจขัดกับ TOS ของ LINE บัญชีอาจถูกจำกัดหรือระงับ ใช้งานด้วยความระมัดระวังและความเสี่ยงของคุณเอง")}</p>
+                <p>{t("ChatDeck ไม่ใช่แอป Official ของ LINE และไม่ได้รับการรับรองจาก LY Corporation การใช้ LINEJS อาจไม่สอดคล้องหรืออาจขัดกับ TOS ของ LINE บัญชีอาจถูกจำกัดหรือระงับ ใช้งานด้วยความระมัดระวังและความเสี่ยงของคุณเอง")}</p>
               </div></div>
             </details>
-            <label className="auth-consent"><input type="checkbox" checked={riskAcknowledged} onChange={(event) => setRiskAcknowledged(event.currentTarget.checked)} /><span>{t("ฉันเข้าใจว่า Liney ไม่ใช่แอปทางการและอาจมีความเสี่ยงต่อบัญชี")}</span></label>
+            <label className="auth-consent"><input type="checkbox" checked={riskAcknowledged} onChange={(event) => setRiskAcknowledged(event.currentTarget.checked)} /><span>{t("ฉันเข้าใจว่า ChatDeck ไม่ใช่แอปทางการและอาจมีความเสี่ยงต่อบัญชี")}</span></label>
 
             {authMode === "qr" && !qrUrl ? (
               <button className="auth-primary" disabled={!canLogin} onClick={onStart}>
@@ -7857,7 +7857,7 @@ function AuthModal({
           <button className="auth-secondary-danger" onClick={() => void onLogout()}>{t("ออกจากระบบบนเครื่องนี้")}</button>
         ) : null}
         <div className="auth-footnote">
-          <>Client: {clientIdentity?.displayName || "Liney-Linux"} · Credential: {storageMode === "wallet" ? "Wallet / Secret Service" : storageMode === "encrypted-file" ? t("Encrypted local fallback (AES-256-GCM · ย้ายเข้า Wallet อัตโนมัติเมื่อพร้อม)") : t("session-only (ไม่ persist credential)")} · {t("E2EE storage อยู่ที่ ~/.local/share/liney · ไม่มี Liney server กลาง")}</>
+          <>Client: {clientIdentity?.displayName || "ChatDeck-Desktop"} · Credential: {storageMode === "wallet" ? "Wallet / Secret Service" : storageMode === "encrypted-file" ? t("Encrypted local fallback (AES-256-GCM · ย้ายเข้า Wallet อัตโนมัติเมื่อพร้อม)") : t("session-only (ไม่ persist credential)")} · {t("E2EE storage เก็บในเครื่องเท่านั้น · ไม่มี ChatDeck server กลาง")}</>
         </div>
       </motion.section>
     </motion.div>
@@ -8063,7 +8063,7 @@ function NewChatModal({
         aria-label={t("เริ่มแชตใหม่")}
       >
         <header className="new-chat-header">
-          <div><p className="eyebrow">LINEY NEW</p><h2>{t("เริ่มแชตใหม่")}</h2></div>
+          <div><p className="eyebrow">CHATDECK NEW</p><h2>{t("เริ่มแชตใหม่")}</h2></div>
           <button className="icon-button" type="button" onClick={onClose} disabled={busy} title={t("ปิด")}><X size={19} /></button>
         </header>
 
@@ -8267,7 +8267,7 @@ function SettingsModal({ initialTab, themeMode, dark, settings, callAvailable, o
     { title: "ระบบ", pages: [
       { id: "ขั้นสูง", name: "ขั้นสูง", icon: ShieldCheck, description: "ข้อมูลในเครื่องและเครื่องมือการซิงก์" },
       { id: "นักพัฒนา", name: "นักพัฒนา", icon: KeyRound, description: "เครื่องมือสำหรับตรวจสอบและแก้ปัญหา" },
-      { id: "เกี่ยวกับ", name: "เกี่ยวกับ Liney", icon: Info, description: "รายละเอียดแอปและเวอร์ชัน" },
+      { id: "เกี่ยวกับ", name: "เกี่ยวกับ ChatDeck", icon: Info, description: "รายละเอียดแอปและเวอร์ชัน" },
     ] },
   ];
   const currentGroup = groups.find((group) => group.pages.some((page) => page.id === tab));
@@ -8312,12 +8312,12 @@ function SettingsModal({ initialTab, themeMode, dark, settings, callAvailable, o
             <div className="settings-header-meta">
               <span className="settings-header-breadcrumb">{t("ตั้งค่า")} / {label(currentGroup?.title ?? "ทั่วไป")}</span>
               <h2 id="liney-settings-heading">{label(currentPage?.name ?? tab)}</h2>
-              <p className="settings-header-description">{label(currentPage?.description ?? "การตั้งค่า Liney")}</p>
+              <p className="settings-header-description">{label(currentPage?.description ?? "การตั้งค่า ChatDeck")}</p>
             </div>
             <button type="button" className="icon-button settings-close" onClick={onClose} title={t("ปิดหน้าตั้งค่า")} aria-label={t("ปิดหน้าตั้งค่า")}><X size={19} /></button>
           </header>
           {tab === "ทั่วไป" && <GeneralSettings settings={settings} themeMode={themeMode} dark={dark} onLanguageChange={onLanguageChange} onThemeMode={onThemeMode} onSetting={onSetting} />}
-          {tab === "โปรไฟล์" && (lineyEngine.isNative ? <LineProfileSettings onUpdated={onProfileChange} /> : <FeatureSettings title={t("โปรไฟล์")} body={t("เปิด LINE จากแอป Liney บน Linux เพื่อแก้โปรไฟล์")} />)}
+          {tab === "โปรไฟล์" && (lineyEngine.isNative ? <LineProfileSettings onUpdated={onProfileChange} /> : <FeatureSettings title={t("โปรไฟล์")} body={t("เปิด LINE จากแอป ChatDeck บนเดสก์ท็อปเพื่อแก้โปรไฟล์")} />)}
           {tab === "Appearance" && <AppearanceSettings settings={settings} themeMode={themeMode} dark={dark} onThemeMode={onThemeMode} onDensity={onDensity} onRadius={onRadius} />}
           {tab === "OpenChat" && <OpenChatSettings settings={settings} onSetting={onSetting} />}
           {tab === "การแจ้งเตือน" && <NotificationSettings settings={settings} onSetting={onSetting} />}
@@ -8354,7 +8354,7 @@ function GeneralSettings({ settings, themeMode, dark, onLanguageChange, onThemeM
       <SettingRow title={t("ฟอนต์")} subtitle={t("ใช้ฟอนต์ของระบบเป็นค่าเริ่มต้น")}><SelectLike value="System UI" /></SettingRow>
     </SettingsGroup>
     <SettingsGroup title={t("เริ่มต้นระบบ")}>
-      <SettingRow title={t("เปิดแอปพร้อมระบบ")} subtitle={t("เริ่ม Liney เมื่อเข้าสู่เดสก์ท็อป")}><Toggle checked={settings.startup} onChange={(checked) => onSetting("startup", checked)} /></SettingRow>
+      <SettingRow title={t("เปิดแอปพร้อมระบบ")} subtitle={t("เริ่ม ChatDeck เมื่อเข้าสู่เดสก์ท็อป")}><Toggle checked={settings.startup} onChange={(checked) => onSetting("startup", checked)} /></SettingRow>
       <SettingRow title={t("ย่อไว้ใน System Tray")} subtitle={t("ปิดหน้าต่างโดยไม่ออกจากระบบ")}><Toggle checked={settings.tray} onChange={(checked) => onSetting("tray", checked)} /></SettingRow>
     </SettingsGroup>
     <SettingsGroup title={t("หน้าตาแอป")}>
@@ -8388,7 +8388,7 @@ function NotificationSettings({ settings, onSetting }: { settings: AppSettings; 
       <SettingRow title={t("เสียงสายโทร")} subtitle={t("เล่น ringtone ตอนสายเข้า และ ringback ตอนโทรออก")}><Toggle checked={settings.callSound} onChange={(checked) => onSetting("callSound", checked)} /></SettingRow>
     </SettingsGroup>
     <SettingsGroup title={t("เสียง")}>
-      <SettingRow title={t("เสียงเริ่มต้น")} subtitle="Liney Soft + Liney Call"><span className="settings-status status-good">{t("เสียงข้อความและเสียงโทรตั้งค่าแยกกัน")}</span></SettingRow>
+      <SettingRow title={t("เสียงเริ่มต้น")} subtitle="ChatDeck Soft + ChatDeck Call"><span className="settings-status status-good">{t("เสียงข้อความและเสียงโทรตั้งค่าแยกกัน")}</span></SettingRow>
     </SettingsGroup>
   </div>;
 }
@@ -8505,18 +8505,18 @@ function AboutSettings() {
     ? t("มีเวอร์ชันใหม่ {{version}}", { version: update.availableVersion || "" })
     : statusText[update.status] || t("สถานะการอัปเดต");
   const statusDetail = update.status === "current"
-    ? t("Liney {{version}} เป็นเวอร์ชันล่าสุด", { version: update.version })
+    ? t("ChatDeck {{version}} เป็นเวอร์ชันล่าสุด", { version: update.version })
     : update.status === "available"
       ? t("เวอร์ชันปัจจุบัน {{version}} · ดาวน์โหลดได้โดยไม่ปิดแอป", { version: update.version })
       : update.status === "downloaded"
         ? t("เวอร์ชัน {{version}} ผ่านการตรวจสอบแล้ว", { version: update.availableVersion || "" })
         : update.status === "downloading"
           ? t("กำลังดาวน์โหลดในพื้นหลัง")
-          : update.error || t("ตรวจสอบเวอร์ชันใหม่จาก Cytech Team");
+          : update.error || t("ตรวจสอบเวอร์ชันใหม่จาก GitHub Releases");
   const notes = update.releaseNotes ? releaseNotesText(update.releaseNotes) : "";
   const canCheck = !busy && update.status !== "checking" && update.status !== "downloading";
   return <div className="settings-scroll about-settings">
-    <div className="settings-placeholder about-hero"><div className="placeholder-orb"><Info size={25}/></div><h3>Liney — LINE, made for Linux.</h3><p>Unofficial LINE client สำหรับ Linux · React + Electron · LINEJS Worker · SQLite history</p><span className="settings-status about-version">Version {update.version} · {update.channel === "stable" ? "Stable" : "Preview"}</span></div>
+    <div className="settings-placeholder about-hero"><div className="placeholder-orb"><Info size={25}/></div><h3>ChatDeck — Unified LINE &amp; Messenger Workspace</h3><p>{t("Unified Desktop Workspace สำหรับ Linux, Windows และ macOS · LINE engine พัฒนาต่อยอดจาก Liney (Cytech Team) ภายใต้สัญญาอนุญาต TLL-1.0")}</p><span className="settings-status about-version">Version {update.version} · {update.channel === "stable" ? "Stable" : "Preview"}</span></div>
     <SettingsGroup title="Software Updates">
       <div className="setting-row update-status-row"><div><strong>{statusHeadline}</strong><span>{statusDetail}</span></div><div className="setting-control"><button type="button" className="settings-action-button" disabled={!canCheck} onClick={() => void run("check_for_updates")}><RefreshCw size={14}/> {t("ตรวจสอบ")}</button></div></div>
       {update.status === "available" && update.availableVersion !== deferredVersion && <div className="update-action"><div className="update-action-copy"><strong>{t("พร้อมอัปเดต")}</strong><span>{t("ดาวน์โหลดและติดตั้งภายหลังได้")}</span></div><div className="update-actions"><button type="button" className="settings-action-button" onClick={() => setDeferredVersion(update.availableVersion || null)}>{t("ไว้ภายหลัง")}</button><button type="button" className="settings-action-button primary" disabled={busy} onClick={() => void run("download_update")}>{t("ดาวน์โหลด")}</button></div></div>}
@@ -8524,7 +8524,7 @@ function AboutSettings() {
       {update.status === "downloaded" && <div className="update-action"><div className="update-action-copy"><strong>{t("พร้อมติดตั้ง")}</strong><span>{t("ไฟล์อัปเดตผ่านการตรวจสอบความถูกต้องแล้ว")}</span></div><div className="update-actions"><button type="button" className="settings-action-button primary" onClick={() => void run("install_update")}>{t("Restart & Update")}</button></div></div>}
       {notes && (update.status === "available" || update.status === "downloaded") && <div className="update-release-notes"><strong>{t("Release notes")}</strong><p>{notes}</p></div>}
       {(update.status === "error" || update.status === "unconfigured") && update.error && <p className="update-error">{update.error}</p>}
-      <p className="update-footnote">{t("ช่องทาง Preview และ Stable แยกจากกัน · ตรวจสอบลายเซ็นและ SHA-512 ตาม metadata ของแพ็กเกจ · ระบบอัปเดตอัตโนมัติรองรับ AppImage เท่านั้น")}</p>
+      <p className="update-footnote">{t("ตรวจสอบและดาวน์โหลดตัวติดตั้งเวอร์ชันล่าสุดจาก GitHub Releases สำหรับระบบปฏิบัติการของคุณโดยอัตโนมัติ")}</p>
     </SettingsGroup>
   </div>;
 }
