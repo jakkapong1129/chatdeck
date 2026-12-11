@@ -1,4 +1,8 @@
-# ChatDeck
+<p align="center">
+  <img src="branding/icons/128x128@2x.png" width="120" alt="ChatDeck Icon" />
+</p>
+
+<h1 align="center">ChatDeck</h1>
 
 **ChatDeck** คือแอปพลิเคชันเดสก์ท็อปแบบ Cross-Platform (**Linux, Windows และ macOS**) ที่รวม **LINE** และ **Facebook Messenger** ไว้ในหน้าต่างแอปเดียวกัน **โดยแยกพื้นที่ทำงาน (Workspace) ออกจากกัน 100%** ไม่ปะปนรายชื่อแชทหรือเซสชันข้อมูล
 

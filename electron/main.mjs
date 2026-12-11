@@ -106,7 +106,7 @@ const icon = path.join(
   root,
   process.platform === "win32"
     ? "branding/icons/icon.ico"
-    : "branding/icons/128x128.png",
+    : "branding/icons/icon.png",
 );
 const railFileUrl = pathToFileURL(path.join(base, "rail.html")).toString();
 
@@ -1234,6 +1234,9 @@ async function runDesktopCommand(command, args = {}) {
 
 app.whenReady().then(async () => {
   if (!primaryInstance) return;
+  if (process.platform === "darwin" && app.dock && existsSync(icon)) {
+    try { app.dock.setIcon(icon); } catch { /* best effort in dev */ }
+  }
   installChatDeckMenu();
   installNonClobberingDownloads(session.defaultSession, "chatdeck");
 
