@@ -1,7 +1,7 @@
 {
   "name": "chatdeck",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "LicenseRef-TLL-1.0",
   "type": "module",
   "description": "ChatDeck — Unified cross-platform desktop app for separate LINE & Facebook Messenger workspaces (Linux, Windows, macOS)",

@@ -30,6 +30,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 14px 0;
+      z-index: 10;
     }
     .rail-group {
       display: flex;
@@ -56,7 +57,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
       outline: none;
     }
     .ws-btn:hover {
@@ -119,6 +120,11 @@
     .ws-btn.utility:hover {
       background: #1f2532;
     }
+    .ws-btn.utility.has-update {
+      color: #22e573;
+      background: rgba(6, 199, 85, 0.14);
+      border-color: rgba(6, 199, 85, 0.34);
+    }
     .badge {
       position: absolute;
       top: -5px;
@@ -140,6 +146,138 @@
     }
     .badge.visible {
       display: inline-flex;
+    }
+    .update-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #18e269;
+      border: 2px solid #11141a;
+      display: none;
+      box-shadow: 0 0 8px rgba(24, 226, 105, 0.85);
+    }
+    .update-dot.visible {
+      display: block;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinning svg {
+      animation: spin 1s linear infinite;
+    }
+
+    .right-column {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .update-banner {
+      height: 48px;
+      min-height: 48px;
+      max-height: 48px;
+      padding: 0 16px;
+      background: linear-gradient(90deg, #132220 0%, #152131 100%);
+      border-bottom: 1px solid #263b47;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: #eef3fa;
+    }
+    .update-banner.visible {
+      display: flex;
+    }
+    .update-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .update-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(6, 199, 85, 0.2);
+      border: 1px solid rgba(34, 229, 115, 0.4);
+      color: #36ef80;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .update-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #dbe4f0;
+    }
+    .update-progress-wrap {
+      width: 150px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      display: none;
+      flex-shrink: 0;
+    }
+    .update-progress-wrap.visible {
+      display: block;
+    }
+    .update-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06c755, #1b96ff);
+      transition: width 0.15s ease;
+    }
+    .update-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ub-btn {
+      height: 29px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e2736;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .ub-btn:hover {
+      background: #293548;
+    }
+    .ub-btn.primary {
+      background: linear-gradient(145deg, #09d15b, #05a847);
+      border-color: #28e576;
+      color: #ffffff;
+    }
+    .ub-btn.primary:hover {
+      filter: brightness(1.07);
+    }
+    .ub-btn.close-only {
+      width: 28px;
+      padding: 0;
+      justify-content: center;
+      background: transparent;
+      border-color: transparent;
+      color: #94a3b8;
+    }
+    .ub-btn.close-only:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
     }
     .stage-backdrop {
       flex: 1;
@@ -179,7 +317,7 @@
 
         <div class="rail-divider"></div>
 
-        <!-- Split View Mode (LINE + Messenger side-by-side) -->
+        <!-- Split View Mode -->
         <button id="btn-split" class="ws-btn ws-split utility" type="button" title="Split View: LINE + Messenger">
           <span class="ws-pill"></span>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -196,6 +334,15 @@
             <polyline points="21 3 21 9 15 9"/>
           </svg>
         </button>
+        <!-- Dedicated Check / Install Update Button -->
+        <button id="btn-update" class="ws-btn utility" type="button" title="ตรวจสอบอัปเดต ChatDeck">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 16V4"/>
+            <polyline points="7 9 12 4 17 9"/>
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <span id="dot-update" class="update-dot"></span>
+        </button>
         <button id="btn-downloads" class="ws-btn utility" type="button" title="Open Downloads Folder">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -205,18 +352,49 @@
         </button>
       </div>
     </nav>
-    <main class="stage-backdrop">
-      <span>Loading ChatDeck Workspace…</span>
-    </main>
+
+    <div class="right-column">
+      <!-- Top Update Notification Banner (shifts views down cleanly by 48px when visible) -->
+      <header id="update-banner" class="update-banner" role="status">
+        <div class="update-banner-left">
+          <span id="ub-pill" class="update-pill">UPDATE</span>
+          <span id="ub-text" class="update-text">ตรวจสอบอัปเดต...</span>
+          <div id="ub-progress-wrap" class="update-progress-wrap">
+            <div id="ub-progress-bar" class="update-progress-bar"></div>
+          </div>
+        </div>
+        <div class="update-banner-actions">
+          <button id="ub-action-primary" class="ub-btn primary" type="button" style="display:none;">อัปเดตเลย</button>
+          <button id="ub-action-secondary" class="ub-btn" type="button" style="display:none;">ไว้คราวหน้า</button>
+          <button id="ub-close" class="ub-btn close-only" type="button" title="ซ่อนแจ้งเตือนรอบนี้ (จะเตือนใหม่เมื่อเปิดแอปครั้งหน้า)">✕</button>
+        </div>
+      </header>
+      <main class="stage-backdrop">
+        <span>Loading ChatDeck Workspace…</span>
+      </main>
+    </div>
   </div>
   <script>
     const btnLine = document.getElementById("btn-line");
     const btnMessenger = document.getElementById("btn-messenger");
     const btnSplit = document.getElementById("btn-split");
     const btnReloadFb = document.getElementById("btn-reload-fb");
+    const btnUpdate = document.getElementById("btn-update");
+    const dotUpdate = document.getElementById("dot-update");
     const btnDownloads = document.getElementById("btn-downloads");
     const badgeLine = document.getElementById("badge-line");
     const badgeMessenger = document.getElementById("badge-messenger");
+
+    const updateBanner = document.getElementById("update-banner");
+    const ubPill = document.getElementById("ub-pill");
+    const ubText = document.getElementById("ub-text");
+    const ubProgressWrap = document.getElementById("ub-progress-wrap");
+    const ubProgressBar = document.getElementById("ub-progress-bar");
+    const ubPrimary = document.getElementById("ub-action-primary");
+    const ubSecondary = document.getElementById("ub-action-secondary");
+    const ubClose = document.getElementById("ub-close");
+
+    let latestUpdateState = null;
 
     function updateBadge(el, count) {
       const n = Number(count || 0);
@@ -226,6 +404,64 @@
       } else {
         el.textContent = "";
         el.classList.remove("visible");
+      }
+    }
+
+    function renderUpdateUi(upd, bannerVisible) {
+      latestUpdateState = upd || null;
+      const st = upd?.status || "idle";
+      const hasUpdate = st === "available" || st === "downloading" || st === "downloaded";
+      dotUpdate.classList.toggle("visible", hasUpdate);
+      btnUpdate.classList.toggle("has-update", hasUpdate);
+      btnUpdate.classList.toggle("spinning", st === "checking" || st === "downloading");
+
+      if (hasUpdate && upd?.availableVersion) {
+        btnUpdate.title = `มีอัปเดตใหม่ ChatDeck v${upd.availableVersion} (คลิกเพื่อเปิดแถบอัปเดต)`;
+      } else {
+        btnUpdate.title = `ตรวจสอบอัปเดต ChatDeck (ปัจจุบัน v${upd?.version || "0.1.2"})`;
+      }
+
+      updateBanner.classList.toggle("visible", Boolean(bannerVisible));
+      if (!bannerVisible || !upd) return;
+
+      ubProgressWrap.classList.toggle("visible", st === "downloading");
+      ubProgressBar.style.width = `${Math.max(0, Math.min(100, Number(upd.percent || 0)))}%`;
+
+      if (st === "checking") {
+        ubPill.textContent = "CHECKING";
+        ubText.textContent = "กำลังตรวจสอบเวอร์ชันล่าสุดจาก GitHub Releases…";
+        ubPrimary.style.display = "none";
+        ubSecondary.style.display = "none";
+      } else if (st === "current") {
+        ubPill.textContent = "UP TO DATE";
+        ubText.textContent = `ChatDeck v${upd.version} เป็นเวอร์ชันล่าสุดแล้ว ✓`;
+        ubPrimary.style.display = "none";
+        ubSecondary.style.display = "none";
+      } else if (st === "available") {
+        ubPill.textContent = `NEW v${upd.availableVersion}`;
+        ubText.textContent = `มีเวอร์ชันใหม่ ChatDeck v${upd.availableVersion} พร้อมให้อัปเดตแล้ว (ปัจจุบัน v${upd.version})`;
+        ubPrimary.textContent = upd.assetName ? `ดาวน์โหลดอัปเดต (${upd.assetName})` : "เปิดหน้าดาวน์โหลดอัปเดต";
+        ubPrimary.style.display = "inline-flex";
+        ubSecondary.textContent = "ไว้คราวหน้า";
+        ubSecondary.style.display = "inline-flex";
+      } else if (st === "downloading") {
+        ubPill.textContent = `${upd.percent || 0}%`;
+        ubText.textContent = `กำลังดาวน์โหลด ${upd.assetName || `ChatDeck v${upd.availableVersion}`} ลงโฟลเดอร์ Downloads…`;
+        ubPrimary.style.display = "none";
+        ubSecondary.style.display = "none";
+      } else if (st === "downloaded") {
+        ubPill.textContent = "READY";
+        ubText.textContent = `ดาวน์โหลด ${upd.assetName || "ตัวติดตั้งใหม่"} เสร็จแล้ว พร้อมติดตั้งทับเวอร์ชันเดิม`;
+        ubPrimary.textContent = "เปิดตัวติดตั้งตอนนี้";
+        ubPrimary.style.display = "inline-flex";
+        ubSecondary.textContent = "เปิดโฟลเดอร์ Downloads";
+        ubSecondary.style.display = "inline-flex";
+      } else if (st === "error") {
+        ubPill.textContent = "NOTICE";
+        ubText.textContent = `ตรวจสอบอัปเดตไม่สำเร็จ: ${upd.error || "เชื่อมต่อ GitHub ไม่ได้"}`;
+        ubPrimary.textContent = "เปิดหน้า GitHub Releases";
+        ubPrimary.style.display = "inline-flex";
+        ubSecondary.style.display = "none";
       }
     }
 
@@ -244,6 +480,7 @@
 
       updateBadge(badgeLine, state.lineUnread);
       updateBadge(badgeMessenger, state.messengerUnread);
+      renderUpdateUi(state.update, state.updateBannerVisible);
     }
 
     btnLine.addEventListener("click", () => window.chatdeckRail?.switchMode("line"));
@@ -251,6 +488,27 @@
     btnSplit.addEventListener("click", () => window.chatdeckRail?.switchMode("split"));
     btnReloadFb.addEventListener("click", () => window.chatdeckRail?.reloadMessenger());
     btnDownloads.addEventListener("click", () => window.chatdeckRail?.openDownloads());
+    btnUpdate.addEventListener("click", () => window.chatdeckRail?.checkForUpdates());
+
+    ubPrimary.addEventListener("click", () => {
+      const st = latestUpdateState?.status;
+      if (st === "available") {
+        if (latestUpdateState?.assetUrl) window.chatdeckRail?.downloadUpdate();
+        else window.chatdeckRail?.openReleasesPage();
+      } else if (st === "downloaded") {
+        window.chatdeckRail?.installUpdate();
+      } else {
+        window.chatdeckRail?.openReleasesPage();
+      }
+    });
+    ubSecondary.addEventListener("click", () => {
+      if (latestUpdateState?.status === "downloaded") {
+        window.chatdeckRail?.openDownloads();
+      } else {
+        window.chatdeckRail?.dismissUpdateBanner();
+      }
+    });
+    ubClose.addEventListener("click", () => window.chatdeckRail?.dismissUpdateBanner());
 
     if (window.chatdeckRail) {
       window.chatdeckRail.getState().then(applyState).catch(() => {});

@@ -930,6 +930,16 @@ function MainApp() {
   const [clientIdentity, setClientIdentity] = useState<ClientIdentityResult | null>(null);
   const [composer, setComposer] = useState("");
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
+  const [stagedByChat, setStagedByChat] = useState<Record<string, Array<{
+    id: string;
+    file: File | null;
+    selectedPath?: string;
+    filename: string;
+    mime: string;
+    sizeBytes?: number;
+    previewUrl?: string;
+    isImage: boolean;
+  }>>>({});
   const [mediaProgress, setMediaProgress] = useState<Record<string, MediaProgress>>({});
   const recentSentRef = useRef(new Map<string, Array<{ at: number; localId: string }>>());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
@@ -3613,6 +3623,119 @@ function MainApp() {
     }
   }
 
+  function removeStagedAttachment(chatId: string, attachmentId: string) {
+    setStagedByChat((current) => {
+      const list = current[chatId] ?? [];
+      const target = list.find((item) => item.id === attachmentId);
+      if (target?.previewUrl?.startsWith("blob:")) {
+        try { URL.revokeObjectURL(target.previewUrl); } catch {}
+      }
+      const remaining = list.filter((item) => item.id !== attachmentId);
+      if (remaining.length === 0) {
+        const next = { ...current };
+        delete next[chatId];
+        return next;
+      }
+      return { ...current, [chatId]: remaining };
+    });
+  }
+
+  function clearStagedAttachments(chatId: string, revokeBlobs = true) {
+    setStagedByChat((current) => {
+      const list = current[chatId] ?? [];
+      if (revokeBlobs) {
+        for (const item of list) {
+          if (item.previewUrl?.startsWith("blob:")) {
+            try { URL.revokeObjectURL(item.previewUrl); } catch {}
+          }
+        }
+      }
+      if (!(chatId in current)) return current;
+      const next = { ...current };
+      delete next[chatId];
+      return next;
+    });
+  }
+
+  async function stageAttachment(file: File | null, selectedPath?: string) {
+    if (!authenticated || activeChat.id === "__liney__") {
+      setAuthOpen(true);
+      return;
+    }
+    const filePath = selectedPath || (file as (File & { path?: string }) | null)?.path;
+    const filename = file?.name || selectedPath?.split(/[\\/]/).at(-1) || defaultMediaFilename(file?.type);
+    const mime = file?.type || mimeFromFilename(filename);
+    if (file && file.size > 25 * 1024 * 1024) {
+      setAuthError(translateText(settingsRef.current.language, "ไฟล์ใหญ่เกิน 25 MB"));
+      return;
+    }
+    if (!file && !filePath) {
+      setAuthError(translateText(settingsRef.current.language, "ไม่พบไฟล์รูปภาพ"));
+      return;
+    }
+    const isImage = mediaContentTypeForMime(mime) === 1;
+    let previewUrl = file && isImage ? URL.createObjectURL(file) : "";
+    let sizeBytes = file?.size;
+
+    if (!previewUrl && filePath && lineyEngine.isNative) {
+      try {
+        const meta = await invoke<{ dataUrl?: string; sizeBytes?: number }>("read_picked_file_preview", { path: filePath });
+        if (typeof meta?.sizeBytes === "number") {
+          sizeBytes = meta.sizeBytes;
+          if (sizeBytes > 25 * 1024 * 1024) {
+            setAuthError(translateText(settingsRef.current.language, "ไฟล์ใหญ่เกิน 25 MB"));
+            return;
+          }
+        }
+        if (isImage && meta?.dataUrl) {
+          previewUrl = meta.dataUrl;
+        }
+      } catch {
+        // Fallback to icon card if local preview isn't available
+      }
+    }
+
+    const chatId = activeChat.id;
+    const entry = {
+      id: crypto.randomUUID(),
+      file,
+      ...(filePath ? { selectedPath: filePath } : {}),
+      filename,
+      mime,
+      ...(typeof sizeBytes === "number" ? { sizeBytes } : {}),
+      ...(previewUrl ? { previewUrl } : {}),
+      isImage,
+    };
+    setStagedByChat((current) => ({
+      ...current,
+      [chatId]: [...(current[chatId] ?? []), entry],
+    }));
+  }
+
+  async function handleComposerSend() {
+    const chatId = activeChat.id;
+    const queuedMedia = stagedByChat[chatId] ?? [];
+    const textToSend = composer.trim();
+    if (queuedMedia.length === 0 && !textToSend) return;
+
+    if (queuedMedia.length > 0) {
+      clearStagedAttachments(chatId, false);
+    }
+    if (textToSend) {
+      setComposer("");
+    }
+
+    for (const item of queuedMedia) {
+      await sendImage(item.file, item.selectedPath);
+      if (item.previewUrl?.startsWith("blob:")) {
+        try { URL.revokeObjectURL(item.previewUrl); } catch {}
+      }
+    }
+    if (textToSend) {
+      await sendMessage(textToSend);
+    }
+  }
+
   async function pasteNativeClipboardImage(showError = true) {
     try {
       const result = await invoke<NativeClipboardImageResult>("read_clipboard_image");
@@ -3624,7 +3747,7 @@ function MainApp() {
       const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
       const mime = result.mime || "image/png";
       const filename = result.filename || defaultMediaFilename(mime);
-      await sendImage(new File([bytes], filename, { type: mime }));
+      await stageAttachment(new File([bytes], filename, { type: mime }));
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : String(error));
     }
@@ -3634,10 +3757,16 @@ function MainApp() {
     if (!lineyEngine.isNative) return;
     try {
       const selected = await openFileDialog({
-        multiple: false,
+        multiple: true,
         directory: false,
       });
-      if (typeof selected === "string") await sendImage(null, selected);
+      if (Array.isArray(selected)) {
+        for (const item of selected) {
+          if (typeof item === "string") await stageAttachment(null, item);
+        }
+      } else if (typeof selected === "string") {
+        await stageAttachment(null, selected);
+      }
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : String(error));
     }
@@ -4222,13 +4351,16 @@ function MainApp() {
         onMergeHistory={(sourceMid, targetMid) => mergeDuplicateChats(sourceMid, targetMid)}
         composer={composer}
         onComposer={setComposer}
-        onSend={sendMessage}
+        onSend={handleComposerSend}
         onSendSticker={sendSticker}
         onSendEmoji={sendLineEmoji}
         onInsertText={insertComposerText}
         onFlexAction={handleFlexAction}
         onViewImage={(message) => void openImageViewer(message)}
-        onImage={sendImage}
+        onImage={stageAttachment}
+        stagedAttachments={stagedByChat[activeChat.id] ?? []}
+        onRemoveStagedAttachment={(id) => removeStagedAttachment(activeChat.id, id)}
+        onClearStagedAttachments={() => clearStagedAttachments(activeChat.id)}
         onDropError={(message) => setAuthError(translateText(settingsRef.current.language, message))}
         onNativeImage={pasteNativeClipboardImage}
         onPickImage={pickImage}
@@ -5288,6 +5420,9 @@ function Conversation({
   onFlexAction,
   onViewImage,
   onImage,
+  stagedAttachments = [],
+  onRemoveStagedAttachment,
+  onClearStagedAttachments,
   onDropError,
   onNativeImage,
   onPickImage,
@@ -5345,6 +5480,16 @@ function Conversation({
   onFlexAction: (action: FlexAction) => void | Promise<void>;
   onViewImage: (message: Message) => void;
   onImage: (file: File, path?: string) => void | Promise<void>;
+  stagedAttachments?: Array<{
+    id: string;
+    filename: string;
+    mime: string;
+    sizeBytes?: number;
+    previewUrl?: string;
+    isImage: boolean;
+  }>;
+  onRemoveStagedAttachment?: (id: string) => void;
+  onClearStagedAttachments?: () => void;
   onDropError: (message: string) => void;
   onNativeImage: (showError?: boolean) => void | Promise<void>;
   onPickImage: () => void | Promise<void>;
@@ -6204,11 +6349,15 @@ function Conversation({
       const path = window.lineyDesktop?.pathForFile?.(file) || undefined;
       await onImage(file, path);
     }
+    composerRef.current?.focus();
   };
+
+  const [stagedLightboxItem, setStagedLightboxItem] = useState<{ url: string; filename: string } | null>(null);
+  const hasReadyPayload = Boolean(composer.trim()) || stagedAttachments.length > 0;
 
   return (
     <main className={`conversation-panel ${dropActive ? "drop-active" : ""}`} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={(event) => void onDrop(event)}>
-      {dropActive ? <div className="drop-overlay" aria-hidden="true"><span>{t("วางไฟล์เพื่อส่ง")}</span></div> : null}
+      {dropActive ? <div className="drop-overlay" aria-hidden="true"><span>{t("วางไฟล์เพื่อแนบ (กด Enter เพื่อส่ง)")}</span></div> : null}
       <header className="conversation-header">
         <button className="conversation-back-button" type="button" aria-label={t("กลับไปยังรายการแชต")} title={t("กลับไปยังรายการแชต")} onClick={onBack}><ArrowLeft size={18} /></button>
         <div className="conversation-person">
@@ -6733,6 +6882,102 @@ function Conversation({
             <button type="button" title={t("ยกเลิกการตอบกลับ")} aria-label={t("ยกเลิกการตอบกลับ")} onClick={onCancelReply}><X size={15} /></button>
           </div>
         ) : null}
+        {stagedAttachments.length > 0 ? (
+          <div className="staged-composer-bar" role="region" aria-label={t("ไฟล์ที่แนบรอส่ง")}>
+            <div className="staged-composer-header">
+              <span>{t("แนบแล้ว {{count}} รายการ · กด Enter เพื่อส่ง หรือ Esc เพื่อยกเลิก", { count: stagedAttachments.length })}</span>
+              {stagedAttachments.length > 1 ? (
+                <button type="button" className="staged-clear-all" onClick={() => onClearStagedAttachments?.()}>
+                  {t("ล้างทั้งหมด")}
+                </button>
+              ) : null}
+            </div>
+            <div className="staged-composer-list">
+              {stagedAttachments.map((item) => {
+                const kb = typeof item.sizeBytes === "number"
+                  ? item.sizeBytes >= 1024 * 1024
+                    ? `${(item.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                    : `${Math.max(1, Math.round(item.sizeBytes / 1024))} KB`
+                  : "";
+                return (
+                  <div key={item.id} className={`staged-item-card ${item.isImage ? "is-image" : "is-file"}`}>
+                    {item.isImage && item.previewUrl ? (
+                      <button
+                        type="button"
+                        className="staged-thumb-btn"
+                        title={t("คลิกเพื่อดูภาพขยายก่อนส่ง")}
+                        onClick={() => setStagedLightboxItem({ url: item.previewUrl!, filename: item.filename })}
+                      >
+                        <img src={item.previewUrl} alt={item.filename} className="staged-thumb-img" />
+                      </button>
+                    ) : (
+                      <div className="staged-file-icon">
+                        {item.isImage ? <Image size={20} /> : <Paperclip size={20} />}
+                      </div>
+                    )}
+                    <div className="staged-item-meta">
+                      <strong title={item.filename}>{item.filename}</strong>
+                      {kb ? <small>{kb}</small> : null}
+                    </div>
+                    <button
+                      type="button"
+                      className="staged-remove-btn"
+                      title={t("เอาไฟล์นี้ออก")}
+                      aria-label={t("เอาไฟล์นี้ออก")}
+                      onClick={() => {
+                        onRemoveStagedAttachment?.(item.id);
+                        composerRef.current?.focus();
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+        {stagedLightboxItem && typeof document !== "undefined" ? createPortal(
+          <div
+            className="staged-lightbox-backdrop"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => {
+              setStagedLightboxItem(null);
+              composerRef.current?.focus();
+            }}
+          >
+            <div className="staged-lightbox-content" onClick={(e) => e.stopPropagation()}>
+              <div className="staged-lightbox-bar">
+                <strong>{stagedLightboxItem.filename}</strong>
+                <div className="staged-lightbox-actions">
+                  <button
+                    type="button"
+                    className="staged-lightbox-send"
+                    onClick={() => {
+                      setStagedLightboxItem(null);
+                      void onSend();
+                    }}
+                  >
+                    <Send size={14} /> {t("ส่งทันที")}
+                  </button>
+                  <button
+                    type="button"
+                    className="staged-lightbox-close"
+                    onClick={() => {
+                      setStagedLightboxItem(null);
+                      composerRef.current?.focus();
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+              <img src={stagedLightboxItem.url} alt={stagedLightboxItem.filename} className="staged-lightbox-img" />
+            </div>
+          </div>,
+          document.body,
+        ) : null}
       <div className={`composer-area ${!canSend ? "composer-disabled" : ""}`}>
         <div className="composer-tools">
           <button className="plain-icon" disabled={!canSend} onClick={() => lineyEngine.isNative ? void onPickImage() : fileInputRef.current?.click()} title={t("ส่งไฟล์")}><Paperclip size={19} /></button>
@@ -6816,6 +7061,11 @@ function Conversation({
                 return;
               }
             }
+            if (e.key === "Escape" && !composing && stagedAttachments.length > 0 && !composer.trim()) {
+              e.preventDefault();
+              onClearStagedAttachments?.();
+              return;
+            }
             if (e.key === "Enter" && !e.shiftKey) {
               // Do not preventDefault: the IME needs this Enter to commit.
               if (composing) return;
@@ -6848,11 +7098,11 @@ function Conversation({
               void onNativeImage(false);
             }
           }}
-          placeholder={canSend ? t("ส่งข้อความถึง {{name}}", { name: chat.name }) : t("เข้าสู่ระบบ LINE เพื่อเริ่มแชต")}
+          placeholder={canSend ? (stagedAttachments.length > 0 ? t("พิมพ์ข้อความแนบ หรือกด Enter เพื่อส่งรูป/ไฟล์ทันที…") : t("ส่งข้อความถึง {{name}}", { name: chat.name })) : t("เข้าสู่ระบบ LINE เพื่อเริ่มแชต")}
           rows={1}
           disabled={!canSend}
         />
-        <button className={`send-button ${composer.trim() && canSend ? "enabled" : ""}`} onClick={() => void onSend()} disabled={!composer.trim() || !canSend}>
+        <button className={`send-button ${hasReadyPayload && canSend ? "enabled" : ""}`} onClick={() => void onSend()} disabled={!hasReadyPayload || !canSend}>
           <Send size={18} />
         </button>
         {mentionOpen ? (

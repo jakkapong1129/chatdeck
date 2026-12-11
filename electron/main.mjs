@@ -21,12 +21,10 @@ import {
   net,
   session,
 } from "electron";
-import updater from "electron-updater";
-const { autoUpdater } = updater;
 import { Worker } from "node:worker_threads";
 import { randomUUID } from "node:crypto";
-import { writeFile, mkdir, stat } from "node:fs/promises";
-import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync, mkdirSync } from "node:fs";
+import { chmod, readFile, rename, writeFile, mkdir, stat } from "node:fs/promises";
+import { createWriteStream, existsSync, readFileSync, statSync, unlinkSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -34,7 +32,12 @@ import {
   hasNativeEditShortcuts,
   installNativeEditShortcuts,
 } from "./edit-menu.mjs";
-import { resolveUpdaterConfig } from "./updater-config.mjs";
+import {
+  isNewerVersion,
+  isTrustedReleaseDownloadUrl,
+  pickBestReleaseAsset,
+  resolveUpdaterConfig,
+} from "./updater-config.mjs";
 import { channelFromManifest, resolveRuntimePaths } from "./runtime-paths.mjs";
 import { isPermittedNavigation } from "./navigation.mjs";
 import { CONTENT_SECURITY_POLICY } from "./csp.mjs";
@@ -53,6 +56,7 @@ import {
 } from "./messenger-navigation.mjs";
 
 const RAIL_WIDTH = 64;
+const UPDATE_BANNER_HEIGHT = 48;
 const SPLIT_GAP = 1;
 const MESSENGER_PARTITION = "persist:chatdeck-messenger";
 const MESSENGER_HOME_URL = MESSENGER_ENTRY_URL;
@@ -204,10 +208,28 @@ let updateState = {
   version: app.getVersion(),
   availableVersion: null,
   releaseNotes: "",
+  releasePageUrl: updaterConfig.releasesPageUrl,
+  assetName: null,
+  assetUrl: null,
+  assetSize: 0,
+  downloadedPath: null,
   percent: 0,
   error: null,
 };
 let updateConfigured = false;
+let updateDismissedThisSession = false;
+let manualBannerPreviewActive = false;
+let manualBannerTimer = null;
+let downloadInFlight = null;
+
+function isUpdateBannerVisible() {
+  if (smokeMode) return false;
+  const st = updateState.status;
+  if ((st === "available" || st === "downloading" || st === "downloaded") && !updateDismissedThisSession) {
+    return true;
+  }
+  return manualBannerPreviewActive;
+}
 
 function lineTargets() {
   const targets = [];
@@ -230,8 +252,14 @@ function broadcast(type, payload) {
 
 function publishDeckState() {
   const totalUnread = Math.max(0, deckState.lineUnread) + Math.max(0, deckState.messengerUnread);
+  const updateBannerVisible = isUpdateBannerVisible();
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("chatdeck:rail:state", { ...deckState, messengerLoaded });
+    mainWindow.webContents.send("chatdeck:rail:state", {
+      ...deckState,
+      messengerLoaded,
+      update: updateState,
+      updateBannerVisible,
+    });
     const modeLabel =
       deckState.activeMode === "messenger"
         ? "Messenger Workspace"
@@ -267,28 +295,29 @@ function ensureMessengerLoaded() {
 function layoutDeckViews() {
   if (!mainWindow || mainWindow.isDestroyed() || !lineView || !messengerView) return;
   const [contentW, contentH] = mainWindow.getContentSize();
+  const topOffset = isUpdateBannerVisible() ? UPDATE_BANNER_HEIGHT : 0;
   const stageW = Math.max(120, contentW - RAIL_WIDTH);
-  const stageH = Math.max(120, contentH);
+  const stageH = Math.max(120, contentH - topOffset);
   const mode = deckState.activeMode;
 
   if (mode === "line") {
-    lineView.setBounds({ x: RAIL_WIDTH, y: 0, width: stageW, height: stageH });
+    lineView.setBounds({ x: RAIL_WIDTH, y: topOffset, width: stageW, height: stageH });
     lineView.setVisible(true);
     messengerView.setVisible(false);
-    messengerView.setBounds({ x: RAIL_WIDTH, y: 0, width: 0, height: 0 });
+    messengerView.setBounds({ x: RAIL_WIDTH, y: topOffset, width: 0, height: 0 });
   } else if (mode === "messenger") {
     ensureMessengerLoaded();
-    messengerView.setBounds({ x: RAIL_WIDTH, y: 0, width: stageW, height: stageH });
+    messengerView.setBounds({ x: RAIL_WIDTH, y: topOffset, width: stageW, height: stageH });
     messengerView.setVisible(true);
     lineView.setVisible(false);
-    lineView.setBounds({ x: RAIL_WIDTH, y: 0, width: 0, height: 0 });
+    lineView.setBounds({ x: RAIL_WIDTH, y: topOffset, width: 0, height: 0 });
   } else {
     ensureMessengerLoaded();
     const leftW = Math.floor((stageW - SPLIT_GAP) / 2);
     const rightW = Math.max(100, stageW - leftW - SPLIT_GAP);
-    lineView.setBounds({ x: RAIL_WIDTH, y: 0, width: leftW, height: stageH });
+    lineView.setBounds({ x: RAIL_WIDTH, y: topOffset, width: leftW, height: stageH });
     lineView.setVisible(true);
-    messengerView.setBounds({ x: RAIL_WIDTH + leftW + SPLIT_GAP, y: 0, width: rightW, height: stageH });
+    messengerView.setBounds({ x: RAIL_WIDTH + leftW + SPLIT_GAP, y: topOffset, width: rightW, height: stageH });
     messengerView.setVisible(true);
   }
 }
@@ -397,6 +426,11 @@ function installChatDeckMenu() {
           registerAccelerator: true,
           click: () => { void shell.openPath(app.getPath("downloads")); },
         },
+        { type: "separator" },
+        {
+          label: "Check for Updates…",
+          click: () => { void checkForUpdates({ manual: true }); },
+        },
       ],
     },
     {
@@ -477,6 +511,13 @@ function refreshTrayMenu() {
       },
       { type: "separator" },
       {
+        label: "Check for Updates…",
+        click: () => {
+          focusMainWindow();
+          void checkForUpdates({ manual: true });
+        },
+      },
+      {
         label: "Open Downloads Folder",
         click: () => { void shell.openPath(app.getPath("downloads")); },
       },
@@ -509,54 +550,269 @@ function createTray() {
   }
 }
 
+function clearManualBannerTimer() {
+  if (manualBannerTimer) {
+    clearTimeout(manualBannerTimer);
+    manualBannerTimer = null;
+  }
+}
+
 function publishUpdateState(patch) {
   updateState = { ...updateState, ...patch, channel: updateChannel, version: app.getVersion() };
+  layoutDeckViews();
+  publishDeckState();
   broadcast("liney:desktop:event", { name: "liney:updater:event", payload: updateState });
 }
 
-function configureUpdater() {
-  if (!updaterConfig.configured) return false;
-  autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = false;
-  autoUpdater.allowPrerelease = updaterConfig.allowPrerelease;
-  if (updaterConfig.provider === "generic" && updaterConfig.url) {
-    autoUpdater.setFeedURL({ provider: "generic", url: updaterConfig.url });
+function dismissUpdateBannerForSession() {
+  clearManualBannerTimer();
+  manualBannerPreviewActive = false;
+  if (
+    updateState.status === "available" ||
+    updateState.status === "downloading" ||
+    updateState.status === "downloaded"
+  ) {
+    // Only hide for the current app session: closing and reopening ChatDeck
+    // will show the update notification banner again on next launch.
+    updateDismissedThisSession = true;
   }
-  autoUpdater.on("checking-for-update", () => publishUpdateState({ status: "checking", error: null }));
-  autoUpdater.on("update-available", (info) => {
-    const releaseNotes =
-      typeof info.releaseNotes === "string"
-        ? info.releaseNotes
-        : Array.isArray(info.releaseNotes)
-          ? info.releaseNotes.map((note) => note.note || "").join("\n")
-          : "";
-    publishUpdateState({ status: "available", availableVersion: info.version, releaseNotes, percent: 0 });
-  });
-  autoUpdater.on("update-not-available", () =>
-    publishUpdateState({ status: "current", availableVersion: null, releaseNotes: "", percent: 0, error: null }),
-  );
-  autoUpdater.on("download-progress", (progress) =>
-    publishUpdateState({ status: "downloading", percent: Math.max(0, Math.min(100, Math.round(progress.percent || 0))) }),
-  );
-  autoUpdater.on("update-downloaded", (info) =>
-    publishUpdateState({ status: "downloaded", availableVersion: info.version, percent: 100, error: null }),
-  );
-  autoUpdater.on("error", (error) =>
-    publishUpdateState({ status: "error", availableVersion: null, releaseNotes: "", error: String(error?.message || error).slice(0, 500) }),
-  );
-  updateConfigured = true;
-  return true;
+  layoutDeckViews();
+  publishDeckState();
+  return { ok: true };
 }
 
-async function checkForUpdates() {
-  if (!updateConfigured) {
-    const reason = updaterConfig.reason || "Update feed is not configured";
-    publishUpdateState({ status: "unconfigured", error: reason });
+function configureUpdater() {
+  updateConfigured = Boolean(updaterConfig.configured);
+  return updateConfigured;
+}
+
+async function checkForUpdates({ manual = false } = {}) {
+  // If an update was already found or downloaded and user clicks the rail button, re-open the banner immediately
+  if (
+    manual &&
+    (updateState.status === "available" || updateState.status === "downloading" || updateState.status === "downloaded")
+  ) {
+    clearManualBannerTimer();
+    updateDismissedThisSession = false;
+    manualBannerPreviewActive = true;
+    layoutDeckViews();
+    publishDeckState();
     return updateState;
   }
+
+  clearManualBannerTimer();
+  if (manual) {
+    updateDismissedThisSession = false;
+    manualBannerPreviewActive = true;
+  }
   publishUpdateState({ status: "checking", error: null });
-  await autoUpdater.checkForUpdates();
-  return updateState;
+
+  try {
+    const response = await net.fetch(updaterConfig.releasesApiUrl, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": `ChatDeck/${app.getVersion()}`,
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`GitHub API HTTP ${response.status}`);
+    }
+    const release = await response.json();
+    const rawTag = String(release?.tag_name || "").trim();
+    const cleanVer = rawTag.replace(/^v/i, "");
+    const releasePageUrl = String(release?.html_url || updaterConfig.releasesPageUrl);
+
+    if (cleanVer && isNewerVersion(app.getVersion(), rawTag)) {
+      const matched = pickBestReleaseAsset(release?.assets, {
+        platform: process.platform,
+        arch: process.arch,
+        isAppImage: Boolean(process.env.APPIMAGE),
+        hasDpkg: process.platform === "linux" && existsSync("/usr/bin/dpkg"),
+        hasRpm: process.platform === "linux" && existsSync("/usr/bin/rpm"),
+        owner: updaterConfig.owner,
+        repo: updaterConfig.repo,
+      });
+
+      const isNewDiscovery = updateState.availableVersion !== cleanVer;
+      if (isNewDiscovery) {
+        updateDismissedThisSession = false;
+      }
+      manualBannerPreviewActive = false;
+
+      publishUpdateState({
+        status: "available",
+        availableVersion: cleanVer,
+        releaseNotes: String(release?.body || ""),
+        releasePageUrl,
+        assetName: matched?.name || null,
+        assetUrl: matched?.browser_download_url || null,
+        assetSize: Number(matched?.size || 0),
+        downloadedPath: null,
+        percent: 0,
+        error: null,
+      });
+
+      if (isNewDiscovery && !manual && Notification.isSupported()) {
+        const toast = new Notification({
+          title: `มีอัปเดตใหม่ ChatDeck v${cleanVer}`,
+          body: "คลิกเพื่อเปิดดูและดาวน์โหลดเวอร์ชันล่าสุด",
+        });
+        toast.on("click", () => {
+          updateDismissedThisSession = false;
+          focusMainWindow();
+          layoutDeckViews();
+          publishDeckState();
+        });
+        toast.show();
+      }
+      return updateState;
+    }
+
+    publishUpdateState({
+      status: "current",
+      availableVersion: null,
+      releaseNotes: "",
+      releasePageUrl,
+      assetName: null,
+      assetUrl: null,
+      assetSize: 0,
+      percent: 0,
+      error: null,
+    });
+
+    if (manual) {
+      manualBannerTimer = setTimeout(() => {
+        manualBannerPreviewActive = false;
+        layoutDeckViews();
+        publishDeckState();
+      }, 4500);
+    }
+    return updateState;
+  } catch (error) {
+    publishUpdateState({
+      status: "error",
+      error: String(error?.message || error).slice(0, 240),
+    });
+    if (manual) {
+      manualBannerTimer = setTimeout(() => {
+        manualBannerPreviewActive = false;
+        layoutDeckViews();
+        publishDeckState();
+      }, 7000);
+    } else {
+      manualBannerPreviewActive = false;
+      layoutDeckViews();
+      publishDeckState();
+    }
+    return updateState;
+  }
+}
+
+async function downloadUpdateInstaller() {
+  if (downloadInFlight) return downloadInFlight;
+  if (!updateState.assetUrl || !isTrustedReleaseDownloadUrl(updateState.assetUrl, updaterConfig.owner, updaterConfig.repo)) {
+    await shell.openExternal(updateState.releasePageUrl || updaterConfig.releasesPageUrl);
+    return updateState;
+  }
+
+  downloadInFlight = (async () => {
+    clearManualBannerTimer();
+    updateDismissedThisSession = false;
+    manualBannerPreviewActive = false;
+    const downloadsDir = app.getPath("downloads");
+    await mkdir(downloadsDir, { recursive: true });
+    const safeName = path.basename(String(updateState.assetName || `ChatDeck-${updateState.availableVersion || "latest"}`));
+    const finalPath = path.join(downloadsDir, safeName);
+    const partPath = `${finalPath}.part-${process.pid}`;
+
+    publishUpdateState({ status: "downloading", percent: 1, error: null });
+
+    try {
+      const response = await net.fetch(updateState.assetUrl, {
+        headers: { "User-Agent": `ChatDeck/${app.getVersion()}` },
+      });
+      if (!response.ok || !response.body) {
+        throw new Error(`Download failed (HTTP ${response.status})`);
+      }
+      const totalBytes = Number(response.headers.get("content-length") || updateState.assetSize || 0);
+      let received = 0;
+      let lastPercent = 1;
+
+      await new Promise((resolve, reject) => {
+        const out = createWriteStream(partPath, { mode: 0o644 });
+        const reader = response.body.getReader();
+        out.on("error", reject);
+
+        const pump = () => {
+          reader.read().then(({ done, value }) => {
+            if (done) {
+              out.end(() => resolve());
+              return;
+            }
+            received += value.byteLength;
+            if (totalBytes > 0) {
+              const pct = Math.max(1, Math.min(99, Math.round((received / totalBytes) * 100)));
+              if (pct !== lastPercent) {
+                lastPercent = pct;
+                publishUpdateState({ status: "downloading", percent: pct });
+              }
+            }
+            if (!out.write(Buffer.from(value))) {
+              out.once("drain", pump);
+            } else {
+              pump();
+            }
+          }).catch((err) => {
+            out.destroy();
+            reject(err);
+          });
+        };
+        pump();
+      });
+
+      await rename(partPath, finalPath);
+      if (process.platform === "linux" && finalPath.toLowerCase().endsWith(".appimage")) {
+        try { await chmod(finalPath, 0o755); } catch {}
+      }
+
+      publishUpdateState({
+        status: "downloaded",
+        downloadedPath: finalPath,
+        percent: 100,
+        error: null,
+      });
+      return updateState;
+    } catch (error) {
+      try { unlinkSync(partPath); } catch {}
+      publishUpdateState({
+        status: "error",
+        percent: 0,
+        error: String(error?.message || error).slice(0, 240),
+      });
+      return updateState;
+    }
+  })().finally(() => {
+    downloadInFlight = null;
+  });
+
+  return downloadInFlight;
+}
+
+async function installDownloadedUpdate() {
+  const target = updateState.downloadedPath;
+  if (!target || !existsSync(target)) {
+    await shell.openExternal(updateState.releasePageUrl || updaterConfig.releasesPageUrl);
+    return true;
+  }
+  if (process.platform === "linux" && target.toLowerCase().endsWith(".appimage")) {
+    shell.showItemInFolder(target);
+    return true;
+  }
+  const failure = await shell.openPath(target);
+  if (failure) {
+    shell.showItemInFolder(target);
+  }
+  return true;
 }
 
 function engineRejectAll(reason) {
@@ -1076,6 +1332,14 @@ function runSmokeVerification(win, cspViolations) {
 
 const avatarFolder = path.join(stateDir, "notification-avatars");
 const avatarPath = (key) => path.join(avatarFolder, key + ".png");
+const approvedPickedPaths = new Set();
+const IMAGE_MIME_BY_EXT = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
 
 function isTrustedLineSender(event) {
   const frameUrl = event?.senderFrame?.url || "";
@@ -1114,20 +1378,17 @@ async function runDesktopCommand(command, args = {}) {
     case "updater_state":
       return updateState;
     case "check_for_updates":
-      return checkForUpdates();
+      return checkForUpdates({ manual: true });
     case "download_update":
-      if (!updateConfigured || updateState.status !== "available") {
+      if (updateState.status !== "available") {
         throw new Error("No verified update is available to download");
       }
-      publishUpdateState({ status: "downloading", percent: 0, error: null });
-      await autoUpdater.downloadUpdate();
-      return updateState;
+      return downloadUpdateInstaller();
     case "install_update":
-      if (!updateConfigured || updateState.status !== "downloaded") {
-        throw new Error("Update has not been downloaded and verified");
+      if (updateState.status !== "downloaded") {
+        throw new Error("Update has not been downloaded yet");
       }
-      autoUpdater.quitAndInstall(true, true);
-      return true;
+      return installDownloadedUpdate();
     case "open_path": {
       const target = path.resolve(String(args.path || ""));
       const cacheRoot = path.resolve(stateDir, "file-cache") + path.sep;
@@ -1207,6 +1468,26 @@ async function runDesktopCommand(command, args = {}) {
       if (im.isEmpty()) return { base64: "", mime: "image/png", filename: "clipboard.png" };
       return { base64: im.toPNG().toString("base64"), mime: "image/png", filename: "clipboard.png" };
     }
+    case "read_picked_file_preview": {
+      const target = path.resolve(String(args?.path || ""));
+      if (!approvedPickedPaths.has(target)) return { dataUrl: "", sizeBytes: 0 };
+      try {
+        const info = await stat(target);
+        if (!info.isFile()) return { dataUrl: "", sizeBytes: 0 };
+        const ext = path.extname(target).toLowerCase();
+        const mime = IMAGE_MIME_BY_EXT[ext];
+        if (!mime || info.size > 15 * 1024 * 1024) {
+          return { dataUrl: "", sizeBytes: info.size };
+        }
+        const buf = await readFile(target);
+        return {
+          dataUrl: `data:${mime};base64,${buf.toString("base64")}`,
+          sizeBytes: info.size,
+        };
+      } catch {
+        return { dataUrl: "", sizeBytes: 0 };
+      }
+    }
     case "notification_avatar_cached": {
       const key = String(args.key || "");
       if (!/^[a-f0-9]{64}$/.test(key)) return false;
@@ -1268,12 +1549,25 @@ app.whenReady().then(async () => {
   );
 
   // Rail IPC handlers
-  handleRailIpc("chatdeck:rail:get-state", () => ({ ...deckState, messengerLoaded }));
+  handleRailIpc("chatdeck:rail:get-state", () => ({
+    ...deckState,
+    messengerLoaded,
+    update: updateState,
+    updateBannerVisible: isUpdateBannerVisible(),
+  }));
   handleRailIpc("chatdeck:rail:switch-mode", (_event, mode) => switchWorkspaceMode(String(mode || "line")));
   handleRailIpc("chatdeck:rail:open-downloads", async () => {
     const failure = await shell.openPath(app.getPath("downloads"));
     return { ok: !failure, error: failure || null };
   });
+  handleRailIpc("chatdeck:rail:check-updates", () => checkForUpdates({ manual: true }));
+  handleRailIpc("chatdeck:rail:download-update", () => downloadUpdateInstaller());
+  handleRailIpc("chatdeck:rail:install-update", () => installDownloadedUpdate());
+  handleRailIpc("chatdeck:rail:open-releases", async () => {
+    await shell.openExternal(updateState.releasePageUrl || updaterConfig.releasesPageUrl);
+    return { ok: true };
+  });
+  handleRailIpc("chatdeck:rail:dismiss-update", () => dismissUpdateBannerForSession());
   handleRailIpc("chatdeck:rail:reload-messenger", () => {
     if (messengerView && !messengerView.webContents.isDestroyed()) {
       ensureMessengerLoaded();
@@ -1316,6 +1610,9 @@ app.whenReady().then(async () => {
     if (options.directory) opts.properties = ["openDirectory"];
     const result = owner ? await dialog.showOpenDialog(owner, opts) : await dialog.showOpenDialog(opts);
     if (result.canceled) return null;
+    for (const picked of result.filePaths) {
+      approvedPickedPaths.add(path.resolve(picked));
+    }
     return options.multiple ? result.filePaths : result.filePaths[0] || null;
   });
   handleLineIpc("liney:desktop:window", async (_event, cmd, label, options) => {
@@ -1359,7 +1656,9 @@ app.whenReady().then(async () => {
   configureUpdater();
   createMainDeckWindow();
   if (updateConfigured && !smokeMode) {
-    setTimeout(() => { void checkForUpdates().catch(() => {}); }, 30000);
+    // Check GitHub Releases automatically on every app startup (after 3.5s) and every 4 hours.
+    setTimeout(() => { void checkForUpdates({ manual: false }).catch(() => {}); }, 3500);
+    setInterval(() => { void checkForUpdates({ manual: false }).catch(() => {}); }, 4 * 60 * 60 * 1000);
   }
 });
 
