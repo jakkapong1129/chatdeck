@@ -50,6 +50,7 @@ import {
   cleanChromeUserAgent,
   isAllowedMessengerWorkspaceUrl,
   isFacebookFeedOrHomeUrl,
+  isFacebookOrMessengerHost,
   isMessengerChatUrl,
   parseMessengerUnreadFromTitle,
   unwrapFacebookRedirect,
@@ -1065,7 +1066,7 @@ function createMainDeckWindow() {
     messengerCssKey = null;
     const currentUrl = messengerView.webContents.getURL();
     void syncMessengerUserCss(currentUrl);
-    if (!smokeMode && !isAllowedMessengerWorkspaceUrl(currentUrl)) {
+    if (!smokeMode && isFacebookFeedOrHomeUrl(currentUrl)) {
       void bounceFeedToMessenger();
     }
   });
@@ -1073,7 +1074,7 @@ function createMainDeckWindow() {
   messengerView.webContents.on("did-navigate", (_event, url) => {
     messengerCssKey = null;
     void syncMessengerUserCss(url);
-    if (!smokeMode && !isAllowedMessengerWorkspaceUrl(url)) {
+    if (!smokeMode && isFacebookFeedOrHomeUrl(url)) {
       void bounceFeedToMessenger();
     }
   });
@@ -1108,24 +1109,51 @@ function createMainDeckWindow() {
     return { action: "deny" };
   });
 
-  const handleMessengerNavigationIntercept = (event, url) => {
+  // Server HTTP 301/302/307 redirects must NEVER pop open an external browser
+  // for facebook.com/messenger.com login or checkpoint chains!
+  messengerView.webContents.on("will-redirect", (event, url) => {
     if (smokeMode && url.startsWith("data:")) return;
+    const unwrapped = unwrapFacebookRedirect(url);
+    if (unwrapped) {
+      event.preventDefault();
+      void shell.openExternal(unwrapped);
+      return;
+    }
     if (isFacebookFeedOrHomeUrl(url)) {
       event.preventDefault();
       void bounceFeedToMessenger();
       return;
     }
-    if (!isAllowedMessengerWorkspaceUrl(url)) {
+    if (!isFacebookOrMessengerHost(url) && /^https?:\/\//i.test(url)) {
       event.preventDefault();
-      const target = unwrapFacebookRedirect(url) || url;
-      if (/^https?:\/\//i.test(target)) {
-        void shell.openExternal(target);
-      }
+      void shell.openExternal(url);
     }
-  };
+  });
 
-  messengerView.webContents.on("will-navigate", handleMessengerNavigationIntercept);
-  messengerView.webContents.on("will-redirect", handleMessengerNavigationIntercept);
+  messengerView.webContents.on("will-navigate", (event, url) => {
+    if (smokeMode && url.startsWith("data:")) return;
+    const unwrapped = unwrapFacebookRedirect(url);
+    if (unwrapped) {
+      event.preventDefault();
+      void shell.openExternal(unwrapped);
+      return;
+    }
+    if (!isFacebookOrMessengerHost(url)) {
+      event.preventDefault();
+      if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
+      return;
+    }
+    if (isFacebookFeedOrHomeUrl(url)) {
+      event.preventDefault();
+      void bounceFeedToMessenger();
+      return;
+    }
+    const currentlyInChat = isMessengerChatUrl(messengerView?.webContents?.getURL() || "");
+    if (currentlyInChat && !isAllowedMessengerWorkspaceUrl(url)) {
+      event.preventDefault();
+      void shell.openExternal(url);
+    }
+  });
 
   win.contentView.addChildView(lineView);
   win.contentView.addChildView(messengerView);

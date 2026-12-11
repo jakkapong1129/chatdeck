@@ -10,12 +10,18 @@ const AUTH_PREFIXES = [
   "/checkpoint",
   "/two_step_verification",
   "/two_factor",
+  "/authn",
+  "/passkey",
   "/recover",
+  "/confirm",
   "/security",
-  "/privacy/consent",
-  "/cookie/consent",
+  "/privacy",
+  "/cookie",
+  "/consent",
   "/dialog",
   "/v",
+  "/ajax",
+  "/intern",
 ];
 
 let lastReportedUnread = -1;
@@ -31,7 +37,13 @@ function isMessagesOrCallPath(pathname) {
 }
 
 function isAuthPath(pathname) {
-  return AUTH_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  return AUTH_PREFIXES.some(
+    (p) =>
+      pathname === p ||
+      pathname.startsWith(p + "/") ||
+      pathname.startsWith(p + ".php") ||
+      pathname.startsWith(p + "_"),
+  );
 }
 
 function hasLoginForm() {

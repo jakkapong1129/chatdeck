@@ -1,12 +1,19 @@
 /**
  * URL and navigation rules for ChatDeck's isolated Facebook Messenger workspace.
- * Enforces strictly Messenger-only UI (/messages & /groupcall) once authenticated,
- * never allowing Facebook's News Feed (/), Reels, Watch, or Marketplace to render.
+ *
+ * Guarantees:
+ *   1. First-time logged-out users NEVER get kicked to an external browser:
+ *      `/login.php`, `/login/*`, `/checkpoint/*`, `/two_step_verification/*`, Passkey,
+ *      and all Facebook authentication redirects stay 100% inside ChatDeck.
+ *   2. Once authenticated (`c_user` cookie present), Facebook News Feed (`/`, `/home.php`)
+ *      is bounced internally to `https://www.facebook.com/messages/`.
+ *   3. Shared external links clicked inside chats (including `l.facebook.com/l.php?u=...`)
+ *      open cleanly in the user's OS default browser.
  */
 
 export const MESSENGER_ENTRY_URL = "https://www.facebook.com/messages/";
 export const MESSENGER_LOGIN_URL =
-  "https://www.facebook.com/login/?next=" + encodeURIComponent(MESSENGER_ENTRY_URL);
+  "https://www.facebook.com/login.php?next=" + encodeURIComponent(MESSENGER_ENTRY_URL);
 
 const MESSENGER_ALLOWED_HOSTS = new Set([
   "www.facebook.com",
@@ -27,21 +34,27 @@ const FACEBOOK_AUTH_FLOW_PREFIXES = [
   "/checkpoint",
   "/two_step_verification",
   "/two_factor",
+  "/authn",
+  "/passkey",
   "/recover",
+  "/confirm",
   "/security",
-  "/privacy/consent",
-  "/cookie/consent",
+  "/privacy",
+  "/cookie",
+  "/consent",
   "/dialog",
   "/v",
   "/ajax",
+  "/intern",
 ];
 
-function matchesPrefix(pathname, prefixes) {
+function matchesRoutePrefix(pathname, prefixes) {
   return prefixes.some(
     (prefix) =>
       pathname === prefix ||
       pathname.startsWith(prefix + "/") ||
-      pathname.startsWith(prefix + "?"),
+      pathname.startsWith(prefix + ".php") ||
+      pathname.startsWith(prefix + "_"),
   );
 }
 
@@ -65,49 +78,47 @@ export function unwrapFacebookRedirect(rawUrl) {
   return null;
 }
 
+export function isFacebookOrMessengerHost(rawUrl) {
+  if (unwrapFacebookRedirect(rawUrl)) return false;
+  try {
+    const parsed = new URL(String(rawUrl || ""));
+    return parsed.protocol === "https:" && MESSENGER_ALLOWED_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * True ONLY for actual Messenger chat/call views (/messages/*, /groupcall/*, messenger.com).
  */
 export function isMessengerChatUrl(rawUrl) {
-  if (unwrapFacebookRedirect(rawUrl)) return false;
+  if (!isFacebookOrMessengerHost(rawUrl)) return false;
   try {
     const parsed = new URL(String(rawUrl || ""));
-    if (parsed.protocol !== "https:") return false;
-    if (!MESSENGER_ALLOWED_HOSTS.has(parsed.hostname)) return false;
     if (parsed.hostname.endsWith("messenger.com")) return true;
-    return matchesPrefix(parsed.pathname || "/", STRICT_MESSENGER_CHAT_PREFIXES);
+    return matchesRoutePrefix(parsed.pathname || "/", STRICT_MESSENGER_CHAT_PREFIXES);
   } catch {
     return false;
   }
 }
 
 /**
- * True for Facebook login, 2FA, and checkpoint screens required to sign in.
+ * True for Facebook login (.php or directory), 2FA, passkey, and checkpoint screens.
  */
 export function isMessengerAuthFlowUrl(rawUrl) {
-  if (unwrapFacebookRedirect(rawUrl)) return false;
+  if (!isFacebookOrMessengerHost(rawUrl)) return false;
   try {
     const parsed = new URL(String(rawUrl || ""));
-    if (parsed.protocol !== "https:") return false;
-    if (!MESSENGER_ALLOWED_HOSTS.has(parsed.hostname)) return false;
-    return matchesPrefix(parsed.pathname || "/", FACEBOOK_AUTH_FLOW_PREFIXES);
+    return matchesRoutePrefix(parsed.pathname || "/", FACEBOOK_AUTH_FLOW_PREFIXES);
   } catch {
     return false;
   }
 }
 
-/**
- * True if the URL is a Facebook surface that is NOT Messenger and NOT auth
- * (for example "/", "/home.php", "/watch", "/marketplace", "/reel", "/groups")
- * and should be bounced back to /messages/ instead of opened in an external browser
- * when it was triggered by Facebook's post-login redirect.
- */
 export function isFacebookFeedOrHomeUrl(rawUrl) {
-  if (unwrapFacebookRedirect(rawUrl)) return false;
+  if (!isFacebookOrMessengerHost(rawUrl)) return false;
   try {
     const parsed = new URL(String(rawUrl || ""));
-    if (parsed.protocol !== "https:") return false;
-    if (!MESSENGER_ALLOWED_HOSTS.has(parsed.hostname)) return false;
     const pathname = parsed.pathname || "/";
     return pathname === "/" || pathname === "/home.php" || pathname === "/index.php";
   } catch {
