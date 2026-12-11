@@ -103,3 +103,6 @@ jobs:
             - **Linux (Fedora / RHEL):** ดาวน์โหลดไฟล์ `chatdeck-*.x86_64.rpm`
             - **Windows (10 / 11 64-bit):** ดาวน์โหลดตัวติดตั้ง `ChatDeck-Setup-*-x64.exe` หรือแบบไม่ต้องติดตั้ง `ChatDeck-Portable-*-x64.exe`
             - **macOS:** Apple Silicon (M1–M4) ใช้ไฟล์ `ChatDeck-*-mac-arm64.dmg` / Intel Mac ใช้ไฟล์ `ChatDeck-*-mac-x64.dmg`
+              - **ติดตั้งบน macOS แบบบรรทัดเดียว (ไม่ติด Gatekeeper ของเบราว์เซอร์):**
+                `curl -fsSL https://raw.githubusercontent.com/jakkapong1129/chatdeck/main/scripts/install-mac.sh | bash`
+              - *(หรือหากโหลด `.dmg` ผ่านเบราว์เซอร์มาลากลง Applications เอง แล้ว macOS แจ้งเตือน Quarantine ให้รันคำสั่ง `xattr -cr /Applications/ChatDeck.app` ครั้งเดียว)*
