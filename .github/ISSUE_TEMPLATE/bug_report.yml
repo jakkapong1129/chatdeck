@@ -1,0 +1,98 @@
+name: Bug Report
+description: Report a problem or unexpected behavior in Liney.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Before submitting
+
+        Please check whether a similar issue has already been reported.
+
+        **Language preference:** If you are Thai or comfortable writing in Thai, please submit your issue in **Thai (ภาษาไทย)**. If you are not a Thai speaker, please write in **English**. This helps us understand and respond to your report more accurately. Thank you for contributing to Liney!
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what is going wrong.
+      placeholder: Tell us what happened...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps needed to reproduce the problem.
+      placeholder: |
+        1. Open Liney
+        2. Go to ...
+        3. Click ...
+        4. See the error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead?
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Liney version where the issue was found
+      description: Which Liney version were you using when you encountered the issue?
+      placeholder: "e.g. v1.3.20"
+    validations:
+      required: true
+
+  - type: input
+    id: distro
+    attributes:
+      label: Linux distribution
+      description: Which Linux distribution are you using? Include its version if known.
+      placeholder: "e.g. Bazzite 43, NixOS 25.11, Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: input
+    id: date_found
+    attributes:
+      label: Date encountered
+      description: When did you first encounter this issue? Use YYYY-MM-DD.
+      placeholder: "YYYY-MM-DD"
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, screenshots, or recordings
+      description: Attach relevant logs or screenshots. Please remove passwords, tokens, and other sensitive information before posting.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have checked that a similar issue has not already been reported.
+          required: true
+        - label: I have removed sensitive information from logs and screenshots.
+          required: true

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="th" data-type="software">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f4ec">
+  <meta name="description" content="Liney — ไคลเอนต์ LINE ไม่เป็นทางการสำหรับ Linux เก็บแชตใน SQLite ในเครื่อง รับข้อความผ่าน push เป็นหลัก ดาวน์โหลด AppImage, DEB, RPM หรือ Flatpak จาก GitHub Releases">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta property="og:title" content="Liney — LINE บน Linux ที่ไม่ต้องอ้อม">
+  <meta property="og:description" content="เดสก์ท็อป LINE client สำหรับ Linux ที่ออกแบบจากคนใช้ Linux จริง — local-first, push-first และติดตั้งได้จริง">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://liney.namnarak.in.th/assets/liney-logo.png">
+  <title>Liney — LINE บน Linux ที่ไม่ต้องอ้อม</title>
+  <link rel="icon" type="image/svg+xml" href="assets/liney-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+  <script src="theme-init.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="line-reference.css">
+  <script src="site-config.js"></script>
+  <script src="i18n.js" defer></script>
+  <script src="site.js" defer></script>
+  <script src="release.js" defer></script>
+</head>
+<body class="home-page">
+<a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหา</a>
+<header class="site-header">
+  <div class="container nav-shell">
+    <a href="index.html" class="brand" aria-label="Liney หน้าแรก"><img src="assets/liney-mark.svg" alt=""><span class="brand-name">liney<span class="brand-dot">.</span></span><span class="brand-note">for Linux</span></a>
+    <nav class="site-nav" aria-label="เมนูหลัก">
+      <a href="index.html" aria-current="page">หน้าแรก</a>
+      <a href="features.html">ฟีเจอร์</a>
+      <a href="technology.html">เบื้องหลัง</a>
+      <a href="roadmap.html">Roadmap</a>
+      <a href="download.html" class="nav-cta">ดาวน์โหลด <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main-content">
+  <section class="x-hero"><div class="x-wrap x-hero-grid">
+    <div>
+      <p class="x-kicker">Linux-first · unofficial client</p>
+      <h1>LINE บน Linux <em>แบบแอปจริง</em></h1>
+      <p class="x-lede">Liney คือไคลเอนต์ LINE ที่ไม่เป็นทางการสำหรับเดสก์ท็อป Linux สร้างด้วย Electron และ React เก็บประวัติแชตใน SQLite ในเครื่อง และเชื่อมต่อ LINE โดยตรงจากเครื่องของคุณ ไม่ผ่านเซิร์ฟเวอร์กลางของ Liney</p>
+      <div class="x-actions">
+        <a class="x-btn primary" href="download.html">ดาวน์โหลดสำหรับ Linux <span aria-hidden="true">↓</span></a>
+        <a class="x-btn" href="features.html">ดูสถานะฟีเจอร์ทั้งหมด <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <div class="x-term" aria-label="ข้อมูลรุ่นล่าสุดจาก GitHub Releases">
+      <div class="x-term-bar"><i></i><i></i><i></i></div>
+      <div class="x-term-body">
+        <div class="x-term-row"><span>รุ่นล่าสุด</span><b data-release-version>กำลังตรวจสอบ…</b></div>
+        <div class="x-term-row"><span>วันที่เผยแพร่</span><b data-release-date>—</b></div>
+        <div class="x-term-row"><span>แพ็กเกจ</span><b>AppImage · DEB · RPM · Flatpak</b></div>
+        <div class="x-term-row"><span>สถาปัตยกรรม</span><b>x86_64</b></div>
+        <div class="x-term-row"><span>สถานะข้อมูล</span><b id="release-sync-state">กำลังตรวจสอบ…</b></div>
+        <div class="x-term-row"><span>ไลเซนส์</span><b>TLL-1.0</b></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="x-section"><div class="x-wrap">
+    <div class="x-stats">
+      <div class="x-stat"><b>4</b><span>รูปแบบแพ็กเกจใน GitHub Releases</span></div>
+      <div class="x-stat"><b>3</b><span>ภาษาในแอป: ไทย · English · 繁體中文</span></div>
+      <div class="x-stat"><b>0</b><span>เซิร์ฟเวอร์กลางของ Liney ที่เก็บข้อความ</span></div>
+      <div class="x-stat"><b>2</b><span>ระบบแสดงผลที่รองรับ: Wayland · X11</span></div>
+    </div>
+  </div></section>
+
+  <section class="x-section"><div class="x-wrap">
+    <p class="x-kicker">01 / ใช้งานได้ตอนนี้</p>
+    <h2 class="x-title">สิ่งที่แอปทำได้จริง</h2>
+    <p class="x-lede">รายการนี้อ้างอิงจาก README และเอกสารของโปรเจกต์ สถานะละเอียดรายฟีเจอร์ว่าอันไหนทดสอบกับบัญชีจริงแล้วอยู่ในหน้าฟีเจอร์</p>
+    <div class="x-grid">
+      <article class="x-card"><h3>แชตและสื่อ</h3><p>แชตเดี่ยวและกลุ่ม ส่งรูป ไฟล์ สติกเกอร์ และอีโมจิ LINE ลากไฟล์วางลงหน้าแชตได้ ข้อความที่ส่งไม่สำเร็จถูกเก็บใน outbox แล้วส่งซ้ำให้</p></article>
+      <article class="x-card"><h3>เพื่อนและกลุ่ม</h3><p>เพิ่มเพื่อนด้วย LINE ID เบอร์โทร หรือลิงก์เชิญ จัดการคำขอเป็นเพื่อน บล็อก สร้างกลุ่ม เชิญและลบสมาชิก และปักข้อความเป็นประกาศกลุ่ม</p></article>
+      <article class="x-card"><h3>เปิดแล้วเห็นแชตทันที</h3><p>ประวัติแชตเก็บใน SQLite เปิดแอปแล้วแสดงข้อมูลในเครื่องก่อน จากนั้นจึงซิงก์ส่วนที่เปลี่ยนในเบื้องหลัง ไม่ซิงก์ทั้งบัญชีทุกครั้งที่เปิด</p></article>
+      <article class="x-card"><h3>Push ก่อน polling สำรอง</h3><p>รับข้อความผ่านช่องทาง push ของ LINE เป็นหลัก ถ้าเชื่อมต่อสะดุดจะสลับไป polling ชั่วคราวและหยุดเมื่อ push กลับมาปกติ</p></article>
+      <article class="x-card"><h3>บัญชีและความปลอดภัย</h3><p>เข้าสู่ระบบด้วย QR หรืออีเมล รองรับ PIN ยืนยันอุปกรณ์ credential เก็บใน Secret Service หรือ KWallet ถ้าไม่มี wallet จะอยู่แค่ในเซสชัน ไม่เขียน token ลงไฟล์</p></article>
+      <article class="x-card"><h3>เดสก์ท็อปจริง</h3><p>System Tray แจ้งเตือนบนเดสก์ท็อป โทรเสียง 1:1 และจับภาพหน้าจอผ่าน Portal/PipeWire, Wayland หรือ X11 ตามที่ระบบรองรับ</p></article>
+    </div>
+  </div></section>
+
+  <section class="x-section"><div class="x-wrap">
+    <p class="x-kicker">02 / สถาปัตยกรรม</p>
+    <h2 class="x-title">แยกชั้นให้ชัด</h2>
+    <p class="x-lede">UI ไม่เรียก LINEJS ตรง ๆ ทุกอย่างผ่าน engine ที่เป็นเจ้าของข้อมูลในเครื่องและการเชื่อมต่อกับ LINE</p>
+    <div class="x-flow">
+      <div class="x-node"><small>Renderer</small><h3>React UI</h3><p>หน้าต่างแชตที่รันใน Chromium แบบ sandbox คุยกับ engine ผ่าน preload bridge เท่านั้น</p></div>
+      <div class="x-link">IPC</div>
+      <div class="x-node"><small>Engine</small><h3>liney-engine</h3><p>Node Worker ที่ดูแล sync, outbox, SQLite และ adapter ของ LINEJS</p></div>
+      <div class="x-link">HTTPS</div>
+      <div class="x-node"><small>Network</small><h3>LINE services</h3><p>ผ่านโปรโตคอลที่ไม่เป็นทางการ เชื่อมต่อโดยตรงจากเครื่องของผู้ใช้</p></div>
+    </div>
+    <div class="x-actions"><a class="x-btn" href="technology.html">อ่านเบื้องหลังระบบ <span aria-hidden="true">→</span></a></div>
+  </div></section>
+
+  <section class="x-section"><div class="x-wrap">
+    <p class="x-kicker">03 / ข้อจำกัด</p>
+    <h2 class="x-title">บอกตรง ๆ ว่าอะไรยังไม่พร้อม</h2>
+    <div class="x-grid two">
+      <article class="x-card"><h3>วิดีโอคอลยังเป็นการทดลอง</h3><p>ปิดเป็นค่าเริ่มต้น เปิดได้ที่ ตั้งค่า &gt; การโทร และยังไม่ผ่านการทดสอบกับอุปกรณ์จริงครบทุกกรณี ถ้า LINE ไม่เปิดช่องวิดีโอให้สาย จะเปิดกล้องหรือแชร์จอไม่ได้</p></article>
+      <article class="x-card"><h3>บางบริการ LINE ปฏิเสธไคลเอนต์นี้</h3><p>Voom อ่านได้ไม่ครบจากเซสชันแบบเดสก์ท็อป และการตั้งเพลงพื้นหลังห้องแชตถูก LINE ปฏิเสธ ส่วนนี้ขึ้นกับฝั่ง LINE ไม่ใช่ตัวแอป</p></article>
+      <article class="x-card"><h3>ยังมีเฉพาะ Linux x86_64</h3><p>แพ็กเกจที่เผยแพร่ตอนนี้เป็น x86_64 ยังไม่มี Windows หรือ macOS และยังไม่มีบน Flathub ส่วนบน AUR มีแพ็กเกจ liney-bin ที่ novesce เผยแพร่ให้ทีม</p></article>
+      <article class="x-card"><h3>ไม่ใช่ผลิตภัณฑ์ของ LINE</h3><p>Liney เป็นไคลเอนต์อิสระที่ไม่ได้รับการรับรองจาก LY Corporation การใช้โปรโตคอลที่ไม่เป็นทางการอาจขัดกับข้อกำหนดของ LINE และมีความเสี่ยงต่อบัญชี</p></article>
+    </div>
+    <div class="x-actions"><a class="x-btn" href="notice.html">อ่าน Safety Notice <span aria-hidden="true">↗</span></a></div>
+  </div></section>
+
+  <section class="x-section"><div class="x-wrap">
+    <p class="x-kicker">04 / เริ่มใช้งาน</p>
+    <h2 class="x-title">เลือกแพ็กเกจที่ตรงกับระบบของคุณ</h2>
+    <p class="x-lede">ปุ่มดาวน์โหลดพาไปยังไฟล์ที่แนบอยู่ใน GitHub Releases ของ Cytech-Team/Liney โดยตรง และแสดงเฉพาะไฟล์ที่มีอยู่จริงในรุ่นนั้น</p>
+    <div class="x-actions">
+      <a class="x-btn primary" href="download.html">ไปหน้าดาวน์โหลด <span aria-hidden="true">↓</span></a>
+      <a class="x-btn" href="https://github.com/Cytech-Team/Liney/issues" target="_blank" rel="noopener noreferrer">แจ้งปัญหา / เสนอไอเดีย <span aria-hidden="true">↗</span></a>
+    </div>
+  </div></section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-layout">
+    <div class="footer-identity">
+      <a class="brand" href="index.html"><img src="assets/liney-mark.svg" alt=""><span class="brand-name">liney<span class="brand-dot">.</span></span></a>
+      <p>LINE on Linux, your way.<br>Independent desktop client by Cytech Team Development.</p>
+    </div>
+    <div class="footer-column"><b>สำรวจ</b><a href="features.html">ฟีเจอร์</a><a href="technology.html">เบื้องหลังระบบ</a><a href="roadmap.html">Roadmap</a><a href="download.html">ดาวน์โหลด</a><a href="https://github.com/Cytech-Team/Liney" target="_blank" rel="noopener noreferrer">GitHub</a></div>
+    <div class="footer-column"><b>ข้อควรรู้</b><a href="notice.html">Safety Notice</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="license.html">TLL-1.0 License</a></div>
+    <div class="footer-column"><b>ติดต่อ</b><a data-contact-email href="mailto:namnarak@namnarak.in.th">namnarak@namnarak.in.th</a><a href="https://github.com/Cytech-Team/Liney/issues" target="_blank" rel="noopener noreferrer">GitHub Issues ↗</a></div>
+  </div>
+  <div class="container footer-bottom"><span>© <span data-current-year></span> Cytech Team Development · ไม่ใช่ผลิตภัณฑ์จาก LINE / LY Corporation</span><span>Made for the penguins.</span></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Native Liney build sidecars
+/build
+
+# Release artifacts (built by CI / package scripts, never committed)
+release/
+# Local tooling state
+.opencode/
+.manifest/
+# Legacy presync backups (quarantined, never shipped)
+*.bak-presync
+*.real
+# Local engine state (never commit credentials)
+.liney-data-test/
+/website/node_modules/
+# Build outputs / release sidecars (never commit)
+/dist/
+
+# Bundled engine sidecar (built from engine/, not committed)
+
+# One-off local protocol probes
+.tmp-*.ts
+
+# Cloudflare static website build output
+website/dist/
+
+
+
+
+# Electron distribution artifacts
+/release-electron/
+
+/electron/dist/
+
+# Verified, packaged Linux Native Helpers (downloaded from pinned release)
+/electron/native/
+/.cache/electron-native/
+
+# Flatpak build output
+/.flatpak-builder/
+/packaging/flatpak/Liney-Electron-Preview.deb
+
+# Graft repo-index cache (tooling, not source)
+/graft/
+
+# agent scratch
+.superpowers/

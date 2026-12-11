@@ -1,0 +1,15 @@
+[Desktop Entry]
+Name=Liney — LINE, made for Linux.
+Name[th]=Liney — LINE, made for Linux.
+Comment=A LINE client built for the Linux desktop
+Comment[th]=ไคลเอนต์ LINE ที่สร้างมาเพื่อเดสก์ท็อป Linux
+GenericName=UNOFFICIAL LINE desktop client for Linux
+GenericName[th]=โปรแกรมแชท LINE บนเดสก์ท็อป Linux (ไม่เป็นทางการ)
+Exec=liney
+Icon=liney
+Terminal=false
+Type=Application
+Categories=Network;InstantMessaging;Chat;
+StartupNotify=true
+StartupWMClass=dev.liney.desktop
+Keywords=line;chat;messenger;ไลน์;แชท;

@@ -1,0 +1,201 @@
+{
+  "name": "chatdeck",
+  "private": true,
+  "version": "0.1.0",
+  "license": "LicenseRef-TLL-1.0",
+  "type": "module",
+  "description": "ChatDeck — Unified cross-platform desktop app for separate LINE & Facebook Messenger workspaces (Linux, Windows, macOS)",
+  "author": "ChatDeck Contributors (LINE engine derived from Liney under TLL-1.0)",
+  "repository": "https://github.com/jakkapong1129/chatdeck",
+  "main": "electron/main.mjs",
+  "desktopName": "dev.chatdeck.app",
+  "scripts": {
+    "dev": "npm run electron:engine && npm run electron:web && npm run electron:dev",
+    "dev:web": "vite",
+    "build": "node scripts/electron-build.mjs stable",
+    "build:preview": "node scripts/electron-build.mjs preview",
+    "build:linux": "node scripts/electron-build.mjs stable linux",
+    "build:mac": "node scripts/electron-build.mjs stable mac",
+    "build:win": "node scripts/electron-build.mjs stable win",
+    "build:appimage": "npm run electron:engine && npm run electron:web && npm run electron:helpers && electron-builder --linux AppImage --publish never",
+    "build:deb": "npm run electron:engine && npm run electron:web && npm run electron:helpers && electron-builder --linux deb --publish never",
+    "build:rpm": "npm run electron:engine && npm run electron:web && npm run electron:helpers && electron-builder --linux rpm --publish never",
+    "engine:build": "npm run electron:engine",
+    "web:dev": "vite",
+    "web:build": "tsc -b && vite build",
+    "web:preview": "vite preview",
+    "lint": "oxlint",
+    "test": "bun test electron/*.test.* tests/*.test.* engine/*.test.ts",
+    "test:deck": "bun test electron/*.test.*",
+    "test:unit": "bun test engine/*.test.ts",
+    "electron:engine": "bun build engine/main.ts --target=node --packages=external --outfile electron/dist/engine.mjs",
+    "electron:web": "npm run web:build",
+    "electron:dev": "electron .",
+    "electron:smoke": "CHATDECK_DATA_DIR=/tmp/chatdeck-smoke LINEY_DISABLE_AUTO_RESTORE=1 CHATDECK_ELECTRON_SMOKE=1 electron .",
+    "electron:helpers": "node scripts/electron-stage-helpers.mjs"
+  },
+  "dependencies": {
+    "@evex/linejs": "npm:@jsr/evex__linejs@3.6.13",
+    "@jsr/evex__linejs-types": "^3.5.0",
+    "@jsr/evex__loose-types": "^1.0.1",
+    "@noble/ciphers": "^2.2",
+    "@tanstack/react-virtual": "^3.14.13",
+    "@types/node-int64": "^0.4.32",
+    "@types/thrift": "^0.10.17",
+    "argparse": "^2.0.1",
+    "async-limiter": "~1.0.0",
+    "browser-or-node": "^1.3.0",
+    "builder-util-runtime": "9.7.0",
+    "crypto-js": "^4.2.0",
+    "curve25519-js": "^0.0.4",
+    "debug": "^4.4.3",
+    "electron-updater": "6.8.11",
+    "fs-extra": "^10.1.0",
+    "graceful-fs": "^4.2.11",
+    "isomorphic-ws": "^4.0.1",
+    "js-yaml": "^4.3.2",
+    "jsonfile": "^6.2.1",
+    "lazy-val": "^1.0.5",
+    "lodash.escaperegexp": "^4.1.2",
+    "lodash.isequal": "^4.5.0",
+    "lucide-react": "^1.41.0",
+    "motion": "^13.2.0",
+    "ms": "^2.1.3",
+    "node-bignumber": "^1.2.2",
+    "node-int64": "^0.4.0",
+    "opusscript": "^0.1.1",
+    "q": "^1.5.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "sax": "^1.6.1",
+    "semver": "~7.7.3",
+    "thrift": "^0.20.0",
+    "tiny-typed-emitter": "^2.1.0",
+    "tweetnacl": "^1.0.3",
+    "undici": "^7",
+    "universalify": "^2.0.1",
+    "ws": "^5.2.3",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.1.0",
+    "bun": "^1.4.4",
+    "electron": "^45.1.0",
+    "electron-builder": "^26.18.0",
+    "oxlint": "^1.79.0",
+    "typescript": "~6.0.2",
+    "vite": "^8.2.2"
+  },
+  "patchedDependencies": {
+    "lucide-react@1.41.0": "patches/lucide-react@1.41.0.patch"
+  },
+  "build": {
+    "appId": "dev.chatdeck.app",
+    "productName": "ChatDeck",
+    "asar": true,
+    "extraMetadata": {
+      "chatdeckChannel": "stable"
+    },
+    "directories": {
+      "output": "release-electron"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "electron/dist/engine.mjs",
+      "branding/icons/**/*",
+      "LICENSE",
+      "NOTICE.md",
+      "package.json",
+      "!**/node_modules/.cache/**"
+    ],
+    "mac": {
+      "category": "public.app-category.social-networking",
+      "icon": "branding/icons/icon.icns",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "artifactName": "ChatDeck-${version}-mac-${arch}.dmg"
+    },
+    "win": {
+      "icon": "branding/icons/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "ChatDeck-Setup-${version}-${arch}.exe"
+    },
+    "portable": {
+      "artifactName": "ChatDeck-Portable-${version}-${arch}.exe"
+    },
+    "linux": {
+      "category": "Network;InstantMessaging;Chat;",
+      "icon": "branding/icons",
+      "executableName": "chatdeck",
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "ChatDeck",
+          "Name[th]": "ChatDeck — รวมแชท LINE และ Messenger",
+          "GenericName": "Unified LINE & Messenger Workspace",
+          "GenericName[th]": "โปรแกรมแชท LINE และ Messenger แบบแยกแท็บ",
+          "Comment": "Isolated LINE and Facebook Messenger workspaces in a single desktop app",
+          "Comment[th]": "ใช้งาน LINE และ Facebook Messenger แยกส่วนกันในหน้าต่างเดียว",
+          "Keywords": "chatdeck;line;messenger;facebook;chat;ไลน์;แชท;",
+          "StartupNotify": "true",
+          "StartupWMClass": "dev.chatdeck.app"
+        }
+      }
+    },
+    "appImage": {
+      "artifactName": "ChatDeck-${version}-linux-${arch}.AppImage"
+    },
+    "deb": {
+      "packageName": "chatdeck",
+      "artifactName": "chatdeck_${version}_${arch}.deb"
+    },
+    "rpm": {
+      "packageName": "chatdeck",
+      "artifactName": "chatdeck-${version}.${arch}.rpm"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "jakkapong1129",
+      "repo": "chatdeck"
+    },
+    "asarUnpack": [
+      "electron/dist/engine.mjs",
+      "electron/native/**",
+      "node_modules/**"
+    ]
+  }
+}

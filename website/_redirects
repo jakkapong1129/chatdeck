@@ -1,0 +1,10 @@
+# Legacy browser app paths now point to the desktop download guide.
+/app /download 302
+/app/ /download 302
+/app.html /download 302
+/web /download 302
+/compatibility /download 302
+/compatibility.html /download 302
+/liney-manifest.webmanifest /download 302
+# Cloudflare Pages serves download.html at its clean URL /download.
+/download/ /download 301

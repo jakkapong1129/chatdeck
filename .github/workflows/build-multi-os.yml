@@ -1,0 +1,105 @@
+name: Build & Release ChatDeck (Linux, Windows, macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+            label: linux-x64
+          - os: windows-latest
+            target: win
+            label: windows-x64
+          - os: macos-latest
+            target: mac
+            label: macos-universal
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install Linux packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm libfuse2
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build ChatDeck packages (${{ matrix.target }})
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run build:${{ matrix.target }}
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChatDeck-${{ matrix.label }}
+          path: |
+            release-electron/*.AppImage
+            release-electron/*.deb
+            release-electron/*.rpm
+            release-electron/*.exe
+            release-electron/*.dmg
+            release-electron/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all OS installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: List release files
+        run: ls -lh dist-release
+
+      - name: Create GitHub Release with all installers
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist-release/*.AppImage
+            dist-release/*.deb
+            dist-release/*.rpm
+            dist-release/*.exe
+            dist-release/*.dmg
+            dist-release/*.zip
+          body: |
+            ## ChatDeck — Unified LINE & Messenger Desktop Workspace
+
+            ### ดาวน์โหลดไฟล์ติดตั้งตามระบบปฏิบัติการ (Download Installers)
+            - **Linux (Ubuntu / Debian / Mint):** ดาวน์โหลดไฟล์ `chatdeck_*_amd64.deb` หรือไฟล์พกพา `ChatDeck-*-linux-x86_64.AppImage`
+            - **Linux (Fedora / RHEL):** ดาวน์โหลดไฟล์ `chatdeck-*.x86_64.rpm`
+            - **Windows (10 / 11 64-bit):** ดาวน์โหลดตัวติดตั้ง `ChatDeck-Setup-*-x64.exe` หรือแบบไม่ต้องติดตั้ง `ChatDeck-Portable-*-x64.exe`
+            - **macOS:** Apple Silicon (M1–M4) ใช้ไฟล์ `ChatDeck-*-mac-arm64.dmg` / Intel Mac ใช้ไฟล์ `ChatDeck-*-mac-x64.dmg`
